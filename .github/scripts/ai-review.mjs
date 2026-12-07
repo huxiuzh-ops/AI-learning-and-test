@@ -9,7 +9,10 @@ const {
   AI_API_KEY = '',
   AI_BASE_URL = '',
   AI_MODEL = '',
+  FORCE_REWRITE = '',
 } = process.env;
+
+const SHOULD_REWRITE = FORCE_REWRITE === 'true';
 
 let ISSUE_TITLE = process.env.ISSUE_TITLE || '';
 let ISSUE_BODY = process.env.ISSUE_BODY || '';
@@ -186,23 +189,37 @@ async function githubFetch(path, options = {}) {
   return res.json();
 }
 
-async function postComment(body) {
+async function upsertComment(body, existingCommentId = null) {
+  const fullBody = `${REVIEW_MARKER}\n${body}`;
+  if (existingCommentId) {
+    await githubFetch(
+      `/repos/${GITHUB_REPOSITORY}/issues/comments/${existingCommentId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ body: fullBody }),
+      },
+    );
+    console.log(`已覆写更新已有 AI 助教评论 (#${existingCommentId})`);
+    return;
+  }
+
   await githubFetch(
     `/repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}/comments`,
     {
       method: 'POST',
-      body: JSON.stringify({ body: `${REVIEW_MARKER}\n${body}` }),
+      body: JSON.stringify({ body: fullBody }),
     },
   );
 }
 
-async function hasAlreadyReviewed() {
+async function findExistingReviewCommentId() {
   const comments = await githubFetch(
     `/repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}/comments?per_page=50`,
   );
-  return comments.some(
+  const existing = comments.find(
     (c) => typeof c.body === 'string' && c.body.includes(REVIEW_MARKER),
   );
+  return existing ? existing.id : null;
 }
 
 async function discoverAvailableGeminiFlashModels(apiKey) {
@@ -265,6 +282,7 @@ async function callModel(
   systemPrompt,
   userText,
   imageDataUrls,
+  isDefaultGoogle = false,
 ) {
   const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
 
@@ -279,22 +297,47 @@ async function callModel(
         ]
       : userText;
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.4,
-      max_tokens: 950,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userContent },
-      ],
-    }),
-  });
+  // 注意：Gemini 2.5 / 3.x 思考模型在 OpenAI 兼容端点中，max_tokens 同时计入
+  // 「内部思考 tokens + 最终可见正文 tokens」，因此必须留足余量（8192）避免被中途截断。
+  const basePayload = {
+    model,
+    temperature: 0.4,
+    max_tokens: 8192,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userContent },
+    ],
+  };
+
+  const requestOnce = async (payload) => {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return res;
+  };
+
+  // 对 Google Gemini 默认端点使用低思考强度（加快响应并减少思考 tokens 占用）；
+  // 若该模型版本不支持 reasoning_effort 返回 400，则自动去掉该参数重试。
+  let res = await requestOnce(
+    isDefaultGoogle
+      ? { ...basePayload, reasoning_effort: 'low' }
+      : basePayload,
+  );
+
+  if (!res.ok && res.status === 400 && isDefaultGoogle) {
+    const firstErr = await res.text();
+    if (/reasoning_effort|unknown|invalid/i.test(firstErr)) {
+      console.log(`模型 ${model} 不支持 reasoning_effort，自动以标准参数重试...`);
+      res = await requestOnce(basePayload);
+    } else {
+      throw new Error(`模型 ${model} 请求失败 (400): ${firstErr.slice(0, 260)}`);
+    }
+  }
 
   if (!res.ok) {
     const errText = await res.text();
@@ -302,8 +345,17 @@ async function callModel(
   }
 
   const data = await res.json();
-  const reply = data?.choices?.[0]?.message?.content?.trim();
+  const choice = data?.choices?.[0];
+  const reply = choice?.message?.content?.trim();
+  const finishReason = choice?.finish_reason || 'unknown';
+  console.log(
+    `模型 ${model} 响应完成：finish_reason=${finishReason}，正文长度=${reply ? reply.length : 0} 字，usage=${JSON.stringify(data?.usage || {})}`,
+  );
+
   if (!reply) throw new Error(`模型 ${model} 返回内容为空`);
+  if (finishReason === 'length' && reply.length < 180) {
+    throw new Error(`模型 ${model} 输出在 ${reply.length} 字处被截断 (finish_reason=length)`);
+  }
   return reply;
 }
 
@@ -357,20 +409,27 @@ async function run() {
   // 支持 workflow_dispatch 手动补评：自动拉取该 Issue 完整标题与正文
   await ensureIssueMetadataLoaded();
 
-  if (await hasAlreadyReviewed()) {
+  const existingCommentId = await findExistingReviewCommentId();
+  if (existingCommentId && !SHOULD_REWRITE) {
     console.log(`Issue #${ISSUE_NUMBER} 已有 AI 初评，跳过重复触发。`);
     return;
+  }
+  if (existingCommentId && SHOULD_REWRITE) {
+    console.log(
+      `检测到手动重评/补评模式，将在完成后直接覆写旧评论 (#${existingCommentId})。`,
+    );
   }
 
   const trimmedBody = ISSUE_BODY.trim();
 
   if (trimmedBody.length < 40) {
-    await postComment(
+    await upsertComment(
       [
         `👋 你好 @${ISSUE_AUTHOR}，已收到你的作业提交！`,
         '',
         '系统检测到正文还比较简短（少于 40 字），建议补充完整的场景与核心方案，也可以直接粘贴对比截图、MP4 短录屏或在线作品链接，方便 AI 助教和导师为你精准点评。',
       ].join('\n'),
+      existingCommentId,
     );
     return;
   }
@@ -382,7 +441,7 @@ async function run() {
   const activeApiKey = (GEMINI_API_KEY || AI_API_KEY).trim();
 
   if (!activeApiKey) {
-    await postComment(
+    await upsertComment(
       [
         `🎉 你好 @${ISSUE_AUTHOR}，你的作业已成功收录！`,
         skillCheckBlock ? `\n${skillCheckBlock}\n` : '',
@@ -391,6 +450,7 @@ async function run() {
       ]
         .filter(Boolean)
         .join('\n'),
+      existingCommentId,
     );
     return;
   }
@@ -426,7 +486,7 @@ async function run() {
     '你是「AI 实战通识馆」的温柔、专业、接地气的 AI 助教（面向零基础普通学习者）。',
     `本份作业对应评审侧重点：${rubric}`,
     multimodalHint,
-    '请你给出满分 100 分的结构化初评，严格使用简体中文 Markdown，总字数控制在 480 字以内，不要拽生硬英文：',
+    '请你给出满分 100 分的结构化初评，严格使用简体中文 Markdown，总字数控制在 500~650 字，重点突出、不要拽生硬英文，务必完整输出以下全部 4 个部分：',
     '1. 第一行写：**【AI 助教初评：XX / 100 分】** + 一句真诚且具体的肯定；',
     '2. **做得好的亮点**（2 条，结合学员原文、截图细节或在线作品说清楚）；',
     '3. **可以直接升级的建议**（1~2 条具体改法，并给 1 段可直接复制拿去用的「进阶参考版」）；',
@@ -451,6 +511,7 @@ async function run() {
         systemPrompt,
         userText,
         imageDataUrls,
+        isDefaultGoogle,
       );
       usedModel = model;
       break;
@@ -466,6 +527,7 @@ async function run() {
             systemPrompt,
             userText,
             [],
+            isDefaultGoogle,
           );
           usedModel = model;
           usedMultimodal = false;
@@ -488,7 +550,7 @@ async function run() {
     ? `*由 GitHub Actions 自动调用 \`${usedModel}\`（👁️ 已结合 ${imageDataUrls.length} 张截图多模态点评）· 导师复核后更新最终标签*`
     : `*由 GitHub Actions 自动调用 \`${usedModel}\` 生成 · 导师人工复核后会更新最终评级标签*`;
 
-  await postComment(
+  await upsertComment(
     [
       `🤖 **AI 助教自动初评**（致 @${ISSUE_AUTHOR}）`,
       skillCheckBlock ? `\n${skillCheckBlock}` : '',
@@ -500,13 +562,14 @@ async function run() {
     ]
       .filter((line) => line !== undefined)
       .join('\n'),
+    existingCommentId,
   );
 }
 
 run().catch(async (err) => {
   console.error('AI 助教初评执行异常：', err);
   try {
-    await postComment(
+    await upsertComment(
       `👋 你好 @${ISSUE_AUTHOR}，你的作业已成功提交！AI 助教刚刚遇到一点接口限流或网络波动（管理员可在 Actions 日志查看详情），已自动转交导师人工点评。`,
     );
   } catch (commentErr) {
