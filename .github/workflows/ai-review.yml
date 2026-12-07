@@ -3,31 +3,35 @@ name: AI Assistant Homework Pre-Review
 on:
   issues:
     types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "手动指定要补评的 Issue 编号（例如：1）"
+        required: true
+        type: string
 
 permissions:
   issues: write
 
 jobs:
   ai-review:
-    # 仅在新建作业 Issue，或管理员手动打上 ai-review 标签时触发（防闲聊消耗额度）
+    # 双保险触发：
+    # 1. 手动点击 Run workflow 补评任意编号 Issue；
+    # 2. 新建 Issue 只要命中作业标签、作业标题前缀，或包含作业表单结构，零标签也能 100% 触发；
+    # 3. 管理员手动打上 ai-review 标签触发重评。
     if: >-
-      (github.event.action == 'opened' && (
+      github.event_name == 'workflow_dispatch'
+      || (github.event.action == 'labeled' && github.event.label.name == 'ai-review')
+      || (github.event.action == 'opened' && (
         contains(github.event.issue.labels.*.name, 'homework') ||
         contains(github.event.issue.labels.*.name, 'skill-submission') ||
         contains(github.event.issue.labels.*.name, 'project-showcase') ||
-        contains(github.event.issue.labels.*.name, 'level-00') ||
-        contains(github.event.issue.labels.*.name, 'level-01') ||
-        contains(github.event.issue.labels.*.name, 'level-02') ||
-        contains(github.event.issue.labels.*.name, 'level-03') ||
-        contains(github.event.issue.labels.*.name, 'level-04') ||
-        contains(github.event.issue.labels.*.name, 'level-05') ||
-        contains(github.event.issue.labels.*.name, 'level-06') ||
-        contains(github.event.issue.labels.*.name, 'level-07') ||
-        contains(github.event.issue.labels.*.name, 'level-08') ||
-        contains(github.event.issue.labels.*.name, 'level-09') ||
-        contains(github.event.issue.labels.*.name, 'level-10')
+        startsWith(github.event.issue.title, '[Skill') ||
+        startsWith(github.event.issue.title, '[作品秀') ||
+        startsWith(github.event.issue.title, '[实战作业') ||
+        startsWith(github.event.issue.title, '[第') ||
+        contains(github.event.issue.body, '### 0. 所属关卡')
       ))
-      || (github.event.action == 'labeled' && github.event.label.name == 'ai-review')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -42,12 +46,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_NUMBER: ${{ github.event.inputs.issue_number || github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
           ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
-          # 优先读取 Google 免费 API Key（GEMINI_API_KEY），也兼容通用 AI_API_KEY
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_BASE_URL: ${{ vars.AI_BASE_URL }}

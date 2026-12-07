@@ -5,15 +5,16 @@ const {
   GITHUB_TOKEN,
   GITHUB_REPOSITORY,
   ISSUE_NUMBER,
-  ISSUE_TITLE = '',
-  ISSUE_BODY = '',
-  ISSUE_AUTHOR = '同学',
-  ISSUE_LABELS = '',
   GEMINI_API_KEY = '',
   AI_API_KEY = '',
   AI_BASE_URL = '',
   AI_MODEL = '',
 } = process.env;
+
+let ISSUE_TITLE = process.env.ISSUE_TITLE || '';
+let ISSUE_BODY = process.env.ISSUE_BODY || '';
+let ISSUE_AUTHOR = process.env.ISSUE_AUTHOR || '同学';
+let ISSUE_LABELS = process.env.ISSUE_LABELS || '';
 
 const REVIEW_MARKER = '<!-- ai-learning-assistant-review -->';
 
@@ -71,11 +72,12 @@ function detectLevelInfo() {
       combined.includes(`第 ${num} 关`) ||
       combined.includes(`第${num}关`)
     ) {
-      return { rubric, isSkillSubmission, isShowcase };
+      return { levelKey: key, rubric, isSkillSubmission, isShowcase };
     }
   }
 
   return {
+    levelKey: isSkillSubmission ? 'level-05' : null,
     rubric: isShowcase
       ? '学员作品秀：重点评估作品解决的真实痛点、演示完整度、架构思路清晰度与可分享性。'
       : '通用 AI 实战交付物：重点评估场景真实度、指令/方案清晰度、可复用性与防翻车意识。',
@@ -305,11 +307,55 @@ async function callModel(
   return reply;
 }
 
+async function ensureIssueMetadataLoaded() {
+  if (ISSUE_TITLE && ISSUE_BODY) return;
+  const issue = await githubFetch(
+    `/repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}`,
+  );
+  ISSUE_TITLE = issue.title || '';
+  ISSUE_BODY = issue.body || '';
+  ISSUE_AUTHOR = issue.user?.login || '同学';
+  ISSUE_LABELS = Array.isArray(issue.labels)
+    ? issue.labels.map((l) => (typeof l === 'string' ? l : l.name)).join(',')
+    : '';
+}
+
+async function autoApplyLabels(levelKey, isSkillSubmission, isShowcase) {
+  const toAdd = ['homework', '待批改'];
+  if (levelKey) toAdd.push(levelKey);
+  if (isSkillSubmission) toAdd.push('skill-submission');
+  if (isShowcase) toAdd.push('project-showcase');
+
+  const existing = new Set(
+    ISSUE_LABELS.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  const missing = toAdd.filter((lbl) => !existing.has(lbl));
+  if (missing.length === 0) return;
+
+  try {
+    await githubFetch(
+      `/repos/${GITHUB_REPOSITORY}/issues/${ISSUE_NUMBER}/labels`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ labels: missing }),
+      },
+    );
+    console.log('已自动补打标签：', missing);
+  } catch (err) {
+    console.warn('自动补打标签失败（不影响评审）：', err.message);
+  }
+}
+
 async function run() {
   if (!GITHUB_TOKEN || !GITHUB_REPOSITORY || !ISSUE_NUMBER) {
     console.log('缺少 GitHub 运行上下文，跳过评审。');
     return;
   }
+
+  // 支持 workflow_dispatch 手动补评：自动拉取该 Issue 完整标题与正文
+  await ensureIssueMetadataLoaded();
 
   if (await hasAlreadyReviewed()) {
     console.log(`Issue #${ISSUE_NUMBER} 已有 AI 初评，跳过重复触发。`);
@@ -329,7 +375,8 @@ async function run() {
     return;
   }
 
-  const { rubric, isSkillSubmission } = detectLevelInfo();
+  const { levelKey, rubric, isSkillSubmission, isShowcase } = detectLevelInfo();
+  await autoApplyLabels(levelKey, isSkillSubmission, isShowcase);
   const skillCheckBlock = isSkillSubmission ? runSkillSelfCheck(trimmedBody) : '';
 
   const activeApiKey = (GEMINI_API_KEY || AI_API_KEY).trim();
