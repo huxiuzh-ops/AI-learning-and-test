@@ -1,5 +1,11 @@
 import { DockItem, GlassDock } from '@liquefy-ui/react';
-import { BookOpenCheck, Compass, FlaskConical, Github } from 'lucide-react';
+import {
+  BookOpenCheck,
+  Compass,
+  FlaskConical,
+  Github,
+  GraduationCap,
+} from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import type { ActiveRoute } from './TopNav';
 
@@ -8,6 +14,7 @@ interface BottomDockProps {
   nextRecommendedLevelId: number;
   onGoHome: () => void;
   onSelectLevel: (levelId: number) => void;
+  onGoAdvanced: () => void;
   onGoGuide: () => void;
 }
 
@@ -16,6 +23,7 @@ export function BottomDock({
   nextRecommendedLevelId,
   onGoHome,
   onSelectLevel,
+  onGoAdvanced,
   onGoGuide,
 }: BottomDockProps) {
   return (
@@ -39,6 +47,12 @@ export function BottomDock({
                 route.page === 'level' ? route.levelId : nextRecommendedLevelId,
               )
             }
+          />
+          <DockItem
+            label="进阶藏经阁"
+            icon={<GraduationCap className="h-5 w-5" />}
+            active={route.page === 'advanced'}
+            onClick={onGoAdvanced}
           />
           <DockItem
             label="交作业指南"

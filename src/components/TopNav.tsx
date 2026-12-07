@@ -4,18 +4,20 @@ import {
   LiquidIconButton,
   LiquidSurface,
 } from '@liquefy-ui/react';
-import { Github, Moon, Sparkles, Sun, Trophy } from 'lucide-react';
+import { Github, GraduationCap, Moon, Sparkles, Sun, Trophy } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import type { AppTheme } from '../hooks/useProgress';
 
 export type ActiveRoute =
   | { page: 'home' }
   | { page: 'guide' }
+  | { page: 'advanced' }
   | { page: 'level'; levelId: number };
 
 interface TopNavProps {
   route: ActiveRoute;
   onGoHome: () => void;
+  onGoAdvanced: () => void;
   onSelectLevel: (levelId: number) => void;
   nextRecommendedLevelId: number;
   theme: AppTheme;
@@ -27,6 +29,7 @@ interface TopNavProps {
 export function TopNav({
   route,
   onGoHome,
+  onGoAdvanced,
   onSelectLevel,
   nextRecommendedLevelId,
   theme,
@@ -71,6 +74,18 @@ export function TopNav({
           >
             总进度 {totalXp} / {maxTotalXp}
           </LiquidChip>
+
+          {route.page !== 'advanced' && (
+            <LiquidButton
+              size="sm"
+              tint="#7C3AED"
+              iconBefore={<GraduationCap className="h-3.5 w-3.5" />}
+              onClick={onGoAdvanced}
+              className="hidden md:inline-flex"
+            >
+              进阶藏经阁
+            </LiquidButton>
+          )}
 
           {route.page !== 'level' && (
             <LiquidButton

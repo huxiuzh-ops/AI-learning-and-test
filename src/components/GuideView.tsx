@@ -103,8 +103,8 @@ export function GuideView({ theme, onGoHome, onSelectLevel }: GuideViewProps) {
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <LiquidButton tint="#0284C7" onClick={() => onSelectLevel(1)}>
-            去完成第 1 关
+          <LiquidButton tint="#0284C7" onClick={() => onSelectLevel(0)}>
+            从第 0 关起手出发
           </LiquidButton>
           <a
             href={SITE_CONFIG.issuesUrl}

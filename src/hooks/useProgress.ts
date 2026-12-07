@@ -18,7 +18,7 @@ export interface LearningProgress {
   levels: Record<number, SingleLevelProgress>;
 }
 
-const STORAGE_KEY = 'ai-learning-and-test:progress:v3';
+const STORAGE_KEY = 'ai-learning-and-test:progress:v4';
 
 export const EMPTY_DRAFT: LevelHomeworkDraft = {
   nickname: '',
@@ -149,9 +149,9 @@ export function useProgress() {
     (level) => (progress.levels[level.id]?.xp ?? 0) >= 60,
   ).length;
 
-  // 下一个推荐闯的关卡（第一个尚未拿满 60 分的关卡）
+  // 下一个推荐闯的关卡（从第 0 关起手开始推荐第一个尚未掌握的关卡）
   const nextRecommendedLevelId =
-    ALL_LEVELS.find((l) => (progress.levels[l.id]?.xp ?? 0) < 60)?.id ?? 1;
+    ALL_LEVELS.find((l) => (progress.levels[l.id]?.xp ?? 0) < 60)?.id ?? 0;
 
   return {
     progress,

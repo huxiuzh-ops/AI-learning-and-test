@@ -13,6 +13,7 @@ jobs:
     if: >-
       (github.event.action == 'opened' && (
         contains(github.event.issue.labels.*.name, 'homework') ||
+        contains(github.event.issue.labels.*.name, 'level-00') ||
         contains(github.event.issue.labels.*.name, 'level-01') ||
         contains(github.event.issue.labels.*.name, 'level-02') ||
         contains(github.event.issue.labels.*.name, 'level-03') ||
@@ -20,7 +21,9 @@ jobs:
         contains(github.event.issue.labels.*.name, 'level-05') ||
         contains(github.event.issue.labels.*.name, 'level-06') ||
         contains(github.event.issue.labels.*.name, 'level-07') ||
-        contains(github.event.issue.labels.*.name, 'level-08')
+        contains(github.event.issue.labels.*.name, 'level-08') ||
+        contains(github.event.issue.labels.*.name, 'level-09') ||
+        contains(github.event.issue.labels.*.name, 'level-10')
       ))
       || (github.event.action == 'labeled' && github.event.label.name == 'ai-review')
     runs-on: ubuntu-latest

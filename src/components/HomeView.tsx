@@ -15,7 +15,9 @@ import {
   Clock,
   ExternalLink,
   FlaskConical,
+  Gamepad2,
   GitPullRequestDraft,
+  GraduationCap,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -31,6 +33,7 @@ interface HomeViewProps {
   nextRecommendedLevelId: number;
   getLevelProgress: (levelId: number) => SingleLevelProgress;
   onSelectLevel: (levelId: number) => void;
+  onGoAdvanced: () => void;
   onGoGuide: () => void;
 }
 
@@ -42,6 +45,7 @@ export function HomeView({
   nextRecommendedLevelId,
   getLevelProgress,
   onSelectLevel,
+  onGoAdvanced,
   onGoGuide,
 }: HomeViewProps) {
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -59,7 +63,7 @@ export function HomeView({
 
   return (
     <main className="soft-reveal mx-auto w-full max-w-6xl space-y-8 px-4 pb-28 pt-8 sm:px-6 sm:pt-10">
-      {/* 顶部主视觉 + 全 8 关总进度舱 */}
+      {/* 顶部主视觉 + 全 11 关总进度舱 */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <GlassCard
           interactive={false}
@@ -74,17 +78,17 @@ export function HomeView({
               tint="#0284C7"
               icon={<Sparkles className="h-3.5 w-3.5" />}
             >
-              全部 8 关已开放 · 边玩沙盒边拿点评
+              5 阶段 11 关 · 含互动排障小游戏 + 4 大进阶路线
             </LiquidChip>
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-              从「把 AI 当百度」
+              从「选工具与配 API」
               <br />
               到「驾驭 Skill 与 Agent」
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed opacity-80 sm:text-base">
-              不背枯燥概念。8 个互动实战关卡：动手做实验、答完快测、在 GitHub 交出作品拿免费 AI 助教初评。
+              不只讲观念：覆盖豆包/扣子、Antigravity、Claude Code、Codex、Base URL 与 API Key 实操，并附李沐与李博杰等权威进阶路线。
             </p>
           </div>
 
@@ -97,11 +101,20 @@ export function HomeView({
             >
               {totalXp > 0
                 ? `继续闯关：${recommendedLevel.label} ${recommendedLevel.title}`
-                : '从第 1 关开始：别把 AI 当百度'}
+                : '从第 0 关起手：主流工具全景'}
+            </LiquidButton>
+
+            <LiquidButton
+              size="lg"
+              tint="#7C3AED"
+              iconBefore={<GraduationCap className="h-4 w-4" />}
+              onClick={onGoAdvanced}
+            >
+              进阶藏经阁
             </LiquidButton>
 
             <LiquidButton size="lg" onClick={onGoGuide}>
-              怎么交作业与点评？
+              交作业指南
             </LiquidButton>
           </div>
         </GlassCard>
@@ -128,21 +141,21 @@ export function HomeView({
               </span>
             </LiquidLevel>
 
-            <div className="min-w-0 flex-1 space-y-2.5 text-xs">
+            <div className="min-w-0 flex-1 space-y-2 text-xs">
               <div className="text-sm font-bold">
                 已掌握 {clearedLevelsCount} / {ALL_LEVELS.length} 关
               </div>
               <p className="opacity-75 leading-relaxed">
-                每关含互动沙盒、3 道快测和 1 份真实作业，进度自动保存在本地。
+                每关配专属实验或小游戏 + 3 道快测 + 真实交付作业，本地自动存档。
               </p>
               <div className="font-semibold text-sky-600 dark:text-sky-400">
-                当前积分：{totalXp} / {maxTotalXp}
+                总积分：{totalXp} / {maxTotalXp}
               </div>
             </div>
           </div>
 
           <LiquidProgress
-            label={`通关进度 ${clearedLevelsCount} / ${ALL_LEVELS.length} 关`}
+            label={`通关 ${clearedLevelsCount} / ${ALL_LEVELS.length} 关`}
             value={clearedLevelsCount}
             max={ALL_LEVELS.length}
             tint={clearedLevelsCount === ALL_LEVELS.length ? '#10B981' : '#0284C7'}
@@ -150,11 +163,11 @@ export function HomeView({
         </GlassCard>
       </section>
 
-      {/* 8 关全开放学习地图 */}
+      {/* 5 阶段 11 关学习地图 */}
       <section className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-            全部 8 关学习地图（任意关卡均可体验）
+            全部 {ALL_LEVELS.length} 关实战地图（任意关卡均可体验）
           </h2>
 
           <div className="overflow-x-auto">
@@ -164,11 +177,12 @@ export function HomeView({
               value={stageFilter}
               onValueChange={setStageFilter}
               options={[
-                { value: 'all', label: '全部 8 关' },
-                { value: 'mindset', label: '心智破冰' },
+                { value: 'all', label: `全部 ${ALL_LEVELS.length} 关` },
+                { value: 'setup', label: '起手与基建' },
+                { value: 'context', label: '上下文与记忆' },
                 { value: 'assets', label: 'Skill 与工具' },
                 { value: 'agent', label: '驾驭 Agent' },
-                { value: 'mastery', label: '避坑实战' },
+                { value: 'mastery', label: '避坑与毕业' },
               ]}
             />
           </div>
@@ -179,6 +193,9 @@ export function HomeView({
             const lp = getLevelProgress(level.id);
             const isFull = lp.xp >= 100;
             const isStarted = lp.xp > 0;
+            const isGame =
+              level.customSandbox === 'api-game' ||
+              level.customSandbox === 'agent-game';
 
             return (
               <div
@@ -230,8 +247,20 @@ export function HomeView({
                           <LiquidChip
                             size="sm"
                             variant="tinted"
-                            tint={level.highlightTag ? '#0284C7' : undefined}
-                            icon={<FlaskConical className="h-3 w-3" />}
+                            tint={
+                              isGame
+                                ? '#7C3AED'
+                                : level.highlightTag
+                                  ? '#0284C7'
+                                  : undefined
+                            }
+                            icon={
+                              isGame ? (
+                                <Gamepad2 className="h-3 w-3" />
+                              ) : (
+                                <FlaskConical className="h-3 w-3" />
+                              )
+                            }
                           >
                             {level.highlightTag ?? '可体验'}
                           </LiquidChip>
@@ -266,7 +295,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* 底部极简共学闭环条 */}
+      {/* 底部：共学闭环 + 进阶藏经阁直通入口 */}
       <section>
         <LiquidSurface
           interactive={false}
@@ -281,10 +310,10 @@ export function HomeView({
                   isDark ? 'readable-pane-dark' : 'readable-pane-light'
                 }`}
               >
-                <FlaskConical className="h-4 w-4 shrink-0 text-sky-500" />
+                <Gamepad2 className="h-4 w-4 shrink-0 text-indigo-500" />
                 <div>
-                  <div className="font-bold">1. 网页做实验</div>
-                  <div className="opacity-70">边玩边懂核心原理</div>
+                  <div className="font-bold">1. 玩互动沙盒与游戏</div>
+                  <div className="opacity-70">在游戏中吃透底层规则</div>
                 </div>
               </div>
               <div
@@ -292,10 +321,10 @@ export function HomeView({
                   isDark ? 'readable-pane-dark' : 'readable-pane-light'
                 }`}
               >
-                <GitPullRequestDraft className="h-4 w-4 shrink-0 text-blue-500" />
+                <GitPullRequestDraft className="h-4 w-4 shrink-0 text-sky-500" />
                 <div>
-                  <div className="font-bold">2. 表单交作业</div>
-                  <div className="opacity-70">不用懂代码，一键预填</div>
+                  <div className="font-bold">2. 一键交真实作品</div>
+                  <div className="opacity-70">表单自动预填，免懂 Git</div>
                 </div>
               </div>
               <div
@@ -305,25 +334,35 @@ export function HomeView({
               >
                 <Bot className="h-4 w-4 shrink-0 text-emerald-500" />
                 <div>
-                  <div className="font-bold">3. AI 初评 + 点评</div>
-                  <div className="opacity-70">免费 Gemini 助教自动评</div>
+                  <div className="font-bold">3. 免费 Gemini 初评</div>
+                  <div className="opacity-70">全 11 关专属维度点评</div>
                 </div>
               </div>
             </div>
 
-            <a
-              href={SITE_CONFIG.issuesUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex shrink-0"
-            >
+            <div className="flex shrink-0 flex-wrap gap-2">
               <LiquidButton
                 size="sm"
-                iconAfter={<ExternalLink className="h-3.5 w-3.5" />}
+                tint="#7C3AED"
+                iconBefore={<GraduationCap className="h-3.5 w-3.5" />}
+                onClick={onGoAdvanced}
               >
-                查看学员作业区
+                看 4 大进阶路线
               </LiquidButton>
-            </a>
+              <a
+                href={SITE_CONFIG.issuesUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex"
+              >
+                <LiquidButton
+                  size="sm"
+                  iconAfter={<ExternalLink className="h-3.5 w-3.5" />}
+                >
+                  学员作业区
+                </LiquidButton>
+              </a>
+            </div>
           </div>
         </LiquidSurface>
       </section>

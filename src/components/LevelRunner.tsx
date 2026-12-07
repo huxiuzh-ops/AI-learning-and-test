@@ -27,6 +27,7 @@ import {
   ClipboardCopy,
   Compass,
   ExternalLink,
+  GraduationCap,
   Lightbulb,
   RotateCcw,
   Send,
@@ -34,6 +35,7 @@ import {
   TrendingUp,
   Trophy,
   Wand2,
+  Wrench,
   XCircle,
 } from 'lucide-react';
 import {
@@ -43,6 +45,9 @@ import {
 } from '../config/site';
 import { ALL_LEVELS, type LevelContent } from '../data/curriculum';
 import type { AppTheme, SingleLevelProgress } from '../hooks/useProgress';
+import { AgentCommanderGame } from './games/AgentCommanderGame';
+import { ApiWiringGame } from './games/ApiWiringGame';
+import { ToolPickerSandbox } from './games/ToolPickerSandbox';
 
 type LessonStep = 'mindset' | 'sandbox' | 'quiz' | 'deliver';
 
@@ -51,6 +56,7 @@ interface LevelRunnerProps {
   theme: AppTheme;
   levelProgress: SingleLevelProgress;
   onGoHome: () => void;
+  onGoAdvanced: () => void;
   onSelectLevel: (levelId: number) => void;
   onMarkSandboxTried: (levelId: number) => void;
   onRecordQuizResult: (levelId: number, score: number, passed: boolean) => void;
@@ -66,6 +72,7 @@ export function LevelRunner({
   theme,
   levelProgress,
   onGoHome,
+  onGoAdvanced,
   onSelectLevel,
   onMarkSandboxTried,
   onRecordQuizResult,
@@ -255,15 +262,47 @@ export function LevelRunner({
     }
   };
 
+  const handleCustomSandboxComplete = () => {
+    if (!levelProgress.sandboxTried) {
+      onMarkSandboxTried(level.id);
+      toast({
+        severity: 'success',
+        title: `${level.label} 互动实战已完成！进度 +20`,
+        description: '继续体验完所有关卡细节，或点击下方按钮进入 3 题随堂快测。',
+      });
+    }
+  };
+
   const getGuideBanner = (): { title: string; detail: string; accent: string } => {
     if (step === 'mindset') {
       return {
-        title: '本步指引：花 1 分钟扫完下面 3 张对比卡',
-        detail: '看懂核心差异后，点击最下方蓝色按钮进入第 2 步动手做实验。',
+        title: '本步指引：花 1 分钟扫完下面 3 张对比卡与实操速查',
+        detail: '看懂核心差异后，点击最下方蓝色按钮进入第 2 步动手实战。',
         accent: '#0284C7',
       };
     }
     if (step === 'sandbox') {
+      if (level.customSandbox === 'tool-picker') {
+        return {
+          title: '互动指引：在左侧点选你的目标与习惯，30 秒生成 2026 主力工具组合',
+          detail: '下方还附有豆包/扣子、Antigravity、Claude Code、Codex、Trae 横向速查卡。',
+          accent: levelProgress.sandboxTried ? '#10B981' : '#0284C7',
+        };
+      }
+      if (level.customSandbox === 'api-game') {
+        return {
+          title: '排障小游戏指引：看懂报错日志 → 选中正确修复方案 → 点击「发射测试请求」',
+          detail: '依次修通 401 / 404 / 400 / 429 四大真实报错，彻底搞懂 Base URL、API Key 与 Model！',
+          accent: levelProgress.sandboxTried ? '#10B981' : '#7C3AED',
+        };
+      }
+      if (level.customSandbox === 'agent-game') {
+        return {
+          title: '策略小游戏指引：你只有 4 步预算，合理顺序指挥大脑、上下文与工具，最后点「向用户交卷」',
+          detail: '也可以故意跳过某一步直接交卷，亲眼见识李博杰第一章的“消融翻车”现场！',
+          accent: levelProgress.sandboxTried ? '#10B981' : '#7C3AED',
+        };
+      }
       if (activeSwitchCount === 0) {
         return {
           title: `第 1 步操作：点击左侧带蓝框的「${currentScenario.rolePiece.title}」开关`,
@@ -457,7 +496,7 @@ export function LevelRunner({
               {level.formulaPieces.map((piece) => (
                 <div key={piece.num} className={`rounded-2xl p-4 ${paneClass}`}>
                   <span
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-white"
+                    className="inline-flex min-w-6 items-center justify-center rounded-lg px-1.5 py-0.5 text-xs font-bold text-white"
                     style={{ background: piece.color }}
                   >
                     {piece.num}
@@ -468,6 +507,26 @@ export function LevelRunner({
               ))}
             </div>
 
+            {level.realWorldNote && (
+              <div className={`mt-6 rounded-2xl p-4 sm:p-5 space-y-3 ${paneClass}`}>
+                <div className="flex items-center gap-2 text-xs font-bold text-sky-600 dark:text-sky-400">
+                  <Wrench className="h-4 w-4" />
+                  {level.realWorldNote.title}
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                  {level.realWorldNote.items.map((item) => (
+                    <div
+                      key={item.tool}
+                      className="rounded-xl bg-slate-500/8 px-3.5 py-2.5 text-xs leading-relaxed"
+                    >
+                      <div className="font-bold">{item.tool}</div>
+                      <p className="mt-0.5 opacity-85">{item.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="mt-6 flex justify-end">
               <LiquidButton
                 size="lg"
@@ -475,17 +534,97 @@ export function LevelRunner({
                 iconAfter={<ArrowRight className="h-4 w-4" />}
                 onClick={() => setStep('sandbox')}
               >
-                看懂了，去第 2 步动手做实验
+                {level.customSandbox === 'api-game'
+                  ? '看懂了，去第 2 步玩 API 排障小游戏'
+                  : level.customSandbox === 'agent-game'
+                    ? '看懂了，去第 2 步当 Agent 指挥官'
+                    : level.customSandbox === 'tool-picker'
+                      ? '看懂了，去第 2 步测测我的工具组合'
+                      : '看懂了，去第 2 步动手做实验'}
               </LiquidButton>
             </div>
           </GlassCard>
         </section>
       )}
 
-      {/* ==================== 第 2 步：带清晰焦点引导的互动沙盒 ==================== */}
+      {/* ==================== 第 2 步：互动实验台 / 专属小游戏 ==================== */}
       {step === 'sandbox' && (
         <section className="soft-reveal space-y-5">
-          {level.sandboxScenarios.length > 1 && (
+          {level.customSandbox === 'tool-picker' ? (
+            <>
+              <ToolPickerSandbox
+                theme={theme}
+                onComplete={handleCustomSandboxComplete}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <LiquidButton
+                  size="sm"
+                  onClick={() => setStep('mindset')}
+                  iconBefore={<ArrowLeft className="h-3.5 w-3.5" />}
+                >
+                  回看工具阵营
+                </LiquidButton>
+                <LiquidButton
+                  size="lg"
+                  tint={levelProgress.sandboxTried ? '#10B981' : '#0284C7'}
+                  iconAfter={<ArrowRight className="h-4 w-4" />}
+                  onClick={() => setStep('quiz')}
+                >
+                  下一步：挑战 3 题随堂快测
+                </LiquidButton>
+              </div>
+            </>
+          ) : level.customSandbox === 'api-game' ? (
+            <>
+              <ApiWiringGame
+                theme={theme}
+                onComplete={handleCustomSandboxComplete}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <LiquidButton
+                  size="sm"
+                  onClick={() => setStep('mindset')}
+                  iconBefore={<ArrowLeft className="h-3.5 w-3.5" />}
+                >
+                  回看 API 三件套
+                </LiquidButton>
+                <LiquidButton
+                  size="lg"
+                  tint={levelProgress.sandboxTried ? '#10B981' : '#0284C7'}
+                  iconAfter={<ArrowRight className="h-4 w-4" />}
+                  onClick={() => setStep('quiz')}
+                >
+                  下一步：挑战 3 题随堂快测
+                </LiquidButton>
+              </div>
+            </>
+          ) : level.customSandbox === 'agent-game' ? (
+            <>
+              <AgentCommanderGame
+                theme={theme}
+                onComplete={handleCustomSandboxComplete}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <LiquidButton
+                  size="sm"
+                  onClick={() => setStep('mindset')}
+                  iconBefore={<ArrowLeft className="h-3.5 w-3.5" />}
+                >
+                  回看 Agent 原理
+                </LiquidButton>
+                <LiquidButton
+                  size="lg"
+                  tint={levelProgress.sandboxTried ? '#10B981' : '#0284C7'}
+                  iconAfter={<ArrowRight className="h-4 w-4" />}
+                  onClick={() => setStep('quiz')}
+                >
+                  下一步：挑战 3 题随堂快测
+                </LiquidButton>
+              </div>
+            </>
+          ) : (
+            <>
+              {level.sandboxScenarios.length > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-base font-bold sm:text-lg">切换演练场景：</h2>
               <LiquidSegmented
@@ -708,6 +847,8 @@ export function LevelRunner({
               </div>
             </GlassCard>
           </div>
+            </>
+          )}
         </section>
       )}
 
@@ -927,7 +1068,7 @@ export function LevelRunner({
                   一键打开 GitHub 提交作业
                 </LiquidButton>
 
-                {nextLevel && (
+                {nextLevel ? (
                   <LiquidButton
                     size="lg"
                     tint="#0284C7"
@@ -935,6 +1076,16 @@ export function LevelRunner({
                     onClick={() => onSelectLevel(nextLevel.id)}
                   >
                     下一关：{nextLevel.title}
+                  </LiquidButton>
+                ) : (
+                  <LiquidButton
+                    size="lg"
+                    tint="#7C3AED"
+                    iconBefore={<GraduationCap className="h-4 w-4" />}
+                    iconAfter={<ArrowRight className="h-4 w-4" />}
+                    onClick={onGoAdvanced}
+                  >
+                    全部通关！前往进阶藏经阁
                   </LiquidButton>
                 )}
               </div>

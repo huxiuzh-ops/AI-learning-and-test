@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LiquefyProvider, LiquidToastProvider } from '@liquefy-ui/react';
 import { MeshGradient } from '@liquefy-ui/lab';
+import { AdvancedPathsView } from './components/AdvancedPathsView';
 import { BottomDock } from './components/BottomDock';
 import { GuideView } from './components/GuideView';
 import { HomeView } from './components/HomeView';
@@ -63,6 +64,11 @@ export function App() {
     scrollTop();
   };
 
+  const handleGoAdvanced = () => {
+    setRoute({ page: 'advanced' });
+    scrollTop();
+  };
+
   const handleSelectLevel = (levelId: number) => {
     setRoute({ page: 'level', levelId });
     scrollTop();
@@ -104,6 +110,7 @@ export function App() {
           <TopNav
             route={route}
             onGoHome={handleGoHome}
+            onGoAdvanced={handleGoAdvanced}
             onSelectLevel={handleSelectLevel}
             nextRecommendedLevelId={nextRecommendedLevelId}
             theme={progress.theme}
@@ -121,6 +128,7 @@ export function App() {
               nextRecommendedLevelId={nextRecommendedLevelId}
               getLevelProgress={getLevelProgress}
               onSelectLevel={handleSelectLevel}
+              onGoAdvanced={handleGoAdvanced}
               onGoGuide={handleGoGuide}
             />
           )}
@@ -131,11 +139,20 @@ export function App() {
               theme={progress.theme}
               levelProgress={getLevelProgress(activeLevel.id)}
               onGoHome={handleGoHome}
+              onGoAdvanced={handleGoAdvanced}
               onSelectLevel={handleSelectLevel}
               onMarkSandboxTried={markSandboxTried}
               onRecordQuizResult={recordQuizResult}
               onMarkHomeworkSubmitted={markHomeworkSubmitted}
               onUpdateHomeworkDraft={updateHomeworkDraft}
+            />
+          )}
+
+          {route.page === 'advanced' && (
+            <AdvancedPathsView
+              theme={progress.theme}
+              onGoHome={handleGoHome}
+              onSelectLevel={handleSelectLevel}
             />
           )}
 
@@ -152,6 +169,7 @@ export function App() {
             nextRecommendedLevelId={nextRecommendedLevelId}
             onGoHome={handleGoHome}
             onSelectLevel={handleSelectLevel}
+            onGoAdvanced={handleGoAdvanced}
             onGoGuide={handleGoGuide}
           />
         </div>

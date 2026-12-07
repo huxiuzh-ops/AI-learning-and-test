@@ -1,18 +1,26 @@
 import type { LevelContent } from '../types';
 
 export const LEVELS_PART_2: LevelContent[] = [
-  // ==================== 第 5 关：什么是 Agent？（李博杰第一章核心转化） ====================
+  // ==================== 第 7 关：深入理解 Agent（李博杰第一章 + 策略小游戏） ====================
   {
-    id: 5,
-    label: '第 5 关',
-    issueLabel: 'level-05',
+    id: 7,
+    label: '第 7 关',
+    issueLabel: 'level-07',
     stage: 'agent',
     stageLabel: '驾驭 Agent',
-    title: '什么是 Agent？',
-    pageTitle: '什么是 Agent？看懂「大脑 + 上下文 + 工具」自主闭环',
-    oneLiner: '参考《深入理解 AI Agent》第一章，用消融实验亲眼看懂智能体本质。',
+    title: '深入理解 Agent：三要素与 Harness',
+    pageTitle: '什么是 Agent？亲手体验「大脑 + 上下文 + 工具」策略调度',
+    oneLiner: '参考李博杰《深入理解 AI Agent》第一章，通过策略小游戏吃透 Harness 调度与消融原理。',
     duration: '约 15 分钟',
-    highlightTag: '原理必学',
+    highlightTag: '策略小游戏',
+    customSandbox: 'agent-game',
+    realWorldNote: {
+      title: '为什么 Antigravity / Claude Code / Codex 能自己改代码并跑通测试？',
+      items: [
+        { tool: '外围 Harness 循环', detail: '它们不是“一次性把全站代码全吐出来”，而是反复循环：读文件 → 改代码 → 跑编译/测试 → 看报错 → 自己修好！' },
+        { tool: '延伸精读推荐', detail: '想彻底吃透这背后的上下文压缩、记忆与评测原理，通关后务必去「进阶藏经阁」精读李博杰开源书全 10 章！' },
+      ],
+    },
     mindsetCards: [
       {
         id: 'l5-1',
@@ -199,17 +207,24 @@ export const LEVELS_PART_2: LevelContent[] = [
     },
   },
 
-  // ==================== 第 6 关：搭出你的第 1 个 Agent ====================
+  // ==================== 第 8 关：搭出你的第 1 个 Agent（无代码 & Vibe Coding 双轨） ====================
   {
-    id: 6,
-    label: '第 6 关',
-    issueLabel: 'level-06',
+    id: 8,
+    label: '第 8 关',
+    issueLabel: 'level-08',
     stage: 'agent',
     stageLabel: '驾驭 Agent',
     title: '搭出你的第 1 个 Agent',
-    pageTitle: '零代码搭出你的第 1 个 Agent：10 分钟拼好数字助手',
-    oneLiner: '不用写一行代码，在现成平台把指令、Skill 和工具拼成专属助手。',
+    pageTitle: '真刀真枪搭 Agent：无代码助手 & Vibe Coding 实战双轨',
+    oneLiner: '既可用豆包/扣子 10 分钟拼助手，也能用 Antigravity / Game-Anything 造自己的互动小工具。',
     duration: '约 15 分钟',
+    realWorldNote: {
+      title: '两种真实落地路径（任选一条立刻动手）',
+      items: [
+        { tool: '路径 A · 零代码无痛上手', detail: '打开豆包智能体 / 扣子空间 / Dify，填入下方生成的配置清单与 2 篇旧范本，10 分钟发布你的专属助手。' },
+        { tool: '路径 B · Vibe Coding & Game-Anything 进阶玩法', detail: '在 Antigravity / Claude Code / Codex 里直接用自然语言造网页，或安装开源项目 HKUDS/Game-Anything，把你擅长领域的知识点变成可玩的浏览器小游戏！' },
+      ],
+    },
     mindsetCards: [
       {
         id: 'l6-1',
@@ -400,13 +415,13 @@ export const LEVELS_PART_2: LevelContent[] = [
     },
   },
 
-  // ==================== 第 7 关：固定流程 vs 自主 Agent ====================
+  // ==================== 第 9 关：固定流程 vs 自主 Agent ====================
   {
-    id: 7,
-    label: '第 7 关',
-    issueLabel: 'level-07',
+    id: 9,
+    label: '第 9 关',
+    issueLabel: 'level-09',
     stage: 'mastery',
-    stageLabel: '避坑实战',
+    stageLabel: '避坑与毕业',
     title: '固定流程 vs 自主 Agent',
     pageTitle: '固定流程（Workflow）vs 自主 Agent：什么活该用哪种？',
     oneLiner: '步骤固定的用流水线稳赚不赔，开放探索才交给 Agent 自由发挥。',
@@ -596,18 +611,25 @@ export const LEVELS_PART_2: LevelContent[] = [
     },
   },
 
-  // ==================== 第 8 关：防翻车与毕业实战 ====================
+  // ==================== 第 10 关：防翻车红线与毕业实战 ====================
   {
-    id: 8,
-    label: '第 8 关',
-    issueLabel: 'level-08',
+    id: 10,
+    label: '第 10 关',
+    issueLabel: 'level-10',
     stage: 'mastery',
-    stageLabel: '避坑实战',
-    title: '防翻车与毕业实战',
-    pageTitle: '防翻车指南与毕业实战：稳握最后 20% 拍板权',
+    stageLabel: '避坑与毕业',
+    title: '防翻车红线与毕业实战',
+    pageTitle: '防翻车红线与毕业大作品：稳握最后 20% 拍板权',
     oneLiner: '识破 AI 幻觉、守住隐私红线，交付你的个人生产力毕业作品。',
     duration: '约 15 分钟',
     highlightTag: '毕业通关',
+    realWorldNote: {
+      title: '最后一道架构口诀：何时用固定流程（Workflow），何时放权给 Agent？',
+      items: [
+        { tool: '固定流程（Workflow）', detail: '步骤 100% 确定（如每天 8 点抓新闻发群、汇总 80 张标准发票）→ 写死流程最稳、最快、最省钱。' },
+        { tool: '自主 Agent + 混合编排', detail: '开放探索难题交给 Agent 自主查证；生产级最佳实践往往是「主干固定流水线 + 关键一步局部智能 + 最终人工确认」。' },
+      ],
+    },
     mindsetCards: [
       {
         id: 'l8-1',

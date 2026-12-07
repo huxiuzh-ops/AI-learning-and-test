@@ -22,30 +22,36 @@ const DEFAULT_GEMINI_BASE_URL =
   'https://generativelanguage.googleapis.com/v1beta/openai';
 const DEFAULT_GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 
-// 按关卡定制专属初评侧重点
+// 按关卡定制专属初评侧重点（完整覆盖第 0~10 关）
 const LEVEL_RUBRICS = {
+  'level-00':
+    '第 0 关《主流 AI 与 Agent 工具全景》：重点看选定的 2 款主力工具是否契合自身场景与操作习惯，第一步行动是否具体可行、避免工具焦虑。',
   'level-01':
-    '第 1 关《别把 AI 当百度》：重点看是否补齐了身份背景、具体格式/禁区或参考口吻，改造前后是否有肉眼可见的提升。',
+    '第 1 关《玩转 API：Base URL 与 API Key》：重点检查 Base URL / Model 是否填写准确，并务必提醒绝对不可在作业中暴露真实 API Key 明文（若疑似泄露需第一时间告警撤销）。',
   'level-02':
-    '第 2 关《给 AI 写岗位说明书》：重点看是否具备角色、步骤、格式与负面禁区（如禁止黑话/编造）等结构化 SOP 要素。',
+    '第 2 关《别把 AI 当百度》：重点看是否补齐了身份背景、具体格式/禁区或参考口吻，改造前后是否有肉眼可见的提升。',
   'level-03':
-    '第 3 关《什么是 Skill？》：重点看这份 SKILL.md 是否写清了触发时机（description）、具体执行步骤、专属风格和禁区，能否反复复用。',
+    '第 3 关《给 AI 写岗位说明书》：重点看是否具备角色、步骤、格式与负面禁区（如禁止黑话/编造）等结构化 SOP 要素。',
   'level-04':
-    '第 4 关《工具调用与 MCP》：重点看工具拆分是否合理，以及是否区分了“只读自动”与“修改/外发需人工确认”的安全边界。',
+    '第 4 关《外挂大脑：记忆与知识库（RAG）》：重点看是否合理选用知识库工具、文档结构是否清晰，以及是否加上了“仅据原文 + 标明出处”的防幻觉规则。',
   'level-05':
-    '第 5 关《什么是 Agent？》：重点看是否清晰拆解了「大脑目标（LLM）+ 上下文记忆（Context）+ 工具手脚（Tools）」三要素，逻辑是否自洽。',
+    '第 5 关《什么是 Skill？》：重点看这份 SKILL.md 是否写清了触发时机（description）、具体执行步骤、专属风格和禁区，能否反复复用。',
   'level-06':
-    '第 6 关《搭出你的第 1 个 Agent》：重点看是否聚焦单一具体痛点、是否包含人设指令 + 范本/Skill + 查漏追问或人工确认点。',
+    '第 6 关《工具调用与 MCP》：重点看工具拆分是否合理，以及是否区分了“只读自动”与“修改/外发需人工确认”的安全边界。',
   'level-07':
-    '第 7 关《固定流程 vs 自主 Agent》：重点看两个场景的架构选型判断是否准确（确定流程选 Workflow，开放探索选 Agent），理由是否清楚。',
+    '第 7 关《深入理解 Agent》：重点看是否清晰拆解了「大脑目标（LLM）+ 上下文记忆（Context）+ 工具手脚（Tools）」三要素，逻辑是否自洽。',
   'level-08':
-    '第 8 关《防翻车与毕业实战》：重点看毕业案例是否真实省时、是否综合运用了前面所学，以及是否加上了事实核查/隐私脱敏/人工拍板防翻车护栏。',
+    '第 8 关《搭出你的第 1 个 Agent》：重点看是否聚焦单一具体痛点、是否包含人设指令 + 范本/Skill + 查漏追问或人工确认点（若结合 Vibe Coding / Game-Anything 可额外加分鼓励）。',
+  'level-09':
+    '第 9 关《固定流程 vs 自主 Agent》：重点看两个场景的架构选型判断是否准确（确定流程选 Workflow，开放探索选 Agent），理由是否清楚。',
+  'level-10':
+    '第 10 关《防翻车与毕业实战》：重点看毕业案例是否真实省时、是否综合运用了前面所学，以及是否加上了事实核查/隐私脱敏/人工拍板防翻车护栏。',
 };
 
 function detectLevelRubric() {
   const combined = `${ISSUE_LABELS} ${ISSUE_TITLE} ${ISSUE_BODY}`.toLowerCase();
   for (const [key, rubric] of Object.entries(LEVEL_RUBRICS)) {
-    const num = key.replace('level-0', '');
+    const num = String(Number(key.replace('level-', '')));
     if (
       combined.includes(key) ||
       combined.includes(`第 ${num} 关`) ||

@@ -1,4 +1,6 @@
-export type StageId = 'mindset' | 'assets' | 'agent' | 'mastery';
+export type StageId = 'setup' | 'context' | 'assets' | 'agent' | 'mastery';
+
+export type CustomSandboxType = 'tool-picker' | 'api-game' | 'agent-game';
 
 export interface MindsetCard {
   id: string;
@@ -15,6 +17,14 @@ export interface FormulaPiece {
   title: string;
   desc: string;
   color: string;
+}
+
+export interface RealWorldNote {
+  title: string;
+  items: {
+    tool: string;
+    detail: string;
+  }[];
 }
 
 export interface SwitchPiece {
@@ -85,6 +95,10 @@ export interface LevelContent {
   oneLiner: string;
   duration: string;
   highlightTag?: string;
+  /** 可选：替换默认三开关沙盒为 Game-Anything 风格专属互动小游戏或选型器 */
+  customSandbox?: CustomSandboxType;
+  /** 可选：在第一步下方展示“真实软件里怎么落地”速查卡 */
+  realWorldNote?: RealWorldNote;
   mindsetCards: MindsetCard[];
   formulaTitle: string;
   formulaPieces: FormulaPiece[];

@@ -1,18 +1,24 @@
 import type { LevelContent } from '../types';
 
 export const LEVELS_PART_1: LevelContent[] = [
-  // ==================== 第 1 关：别把 AI 当百度 ====================
+  // ==================== 第 2 关：别把 AI 当百度 ====================
   {
-    id: 1,
-    label: '第 1 关',
-    issueLabel: 'level-01',
-    stage: 'mindset',
-    stageLabel: '心智破冰',
+    id: 2,
+    label: '第 2 关',
+    issueLabel: 'level-02',
+    stage: 'context',
+    stageLabel: '上下文与记忆',
     title: '别把 AI 当百度',
-    pageTitle: '别把 AI 当百度：学会给足上下文',
+    pageTitle: '别把 AI 当百度：理解大模型上下文与 Token 桌面',
     oneLiner: '把它当成刚入职的聪明实习生，背景给足才会出活。',
     duration: '约 8 分钟',
-    highlightTag: '入门必学',
+    realWorldNote: {
+      title: '实用小习惯：为什么聊了 50 轮后 AI 突然变笨？',
+      items: [
+        { tool: 'Token 上下文桌面有上限', detail: '同一个窗口聊太久、贴太多无关内容，早期的关键要求会被挤掉或被噪音稀释。' },
+        { tool: '换任务就开新对话', detail: '写完周报想写旅游攻略？果断点击“新建对话”，给实习生一张干净的新桌子！' },
+      ],
+    },
     mindsetCards: [
       {
         id: 'l1-1',
@@ -287,13 +293,13 @@ export const LEVELS_PART_1: LevelContent[] = [
     },
   },
 
-  // ==================== 第 2 关：给 AI 写岗位说明书 ====================
+  // ==================== 第 3 关：给 AI 写岗位说明书 ====================
   {
-    id: 2,
-    label: '第 2 关',
-    issueLabel: 'level-02',
-    stage: 'mindset',
-    stageLabel: '心智破冰',
+    id: 3,
+    label: '第 3 关',
+    issueLabel: 'level-03',
+    stage: 'context',
+    stageLabel: '上下文与记忆',
     title: '给 AI 写岗位说明书',
     pageTitle: '给 AI 写岗位说明书：用结构化 SOP 告别开盲盒',
     oneLiner: '把模糊想法变成固定结构，让 AI 每次出品都稳定靠谱。',
@@ -575,11 +581,11 @@ export const LEVELS_PART_1: LevelContent[] = [
     },
   },
 
-  // ==================== 第 3 关：什么是 Skill？（核心爆款） ====================
+  // ==================== 第 5 关：什么是 Skill？（核心爆款） ====================
   {
-    id: 3,
-    label: '第 3 关',
-    issueLabel: 'level-03',
+    id: 5,
+    label: '第 5 关',
+    issueLabel: 'level-05',
     stage: 'assets',
     stageLabel: 'Skill 与工具',
     title: '什么是 Skill？',
@@ -587,6 +593,14 @@ export const LEVELS_PART_1: LevelContent[] = [
     oneLiner: '普通提问像每次现教炒菜；Skill 是把菜谱和调料封成料理包，随时复用。',
     duration: '约 12 分钟',
     highlightTag: '核心爆款',
+    realWorldNote: {
+      title: '写好 SKILL.md 之后，在真实工具里放哪里生效？',
+      items: [
+        { tool: 'Google Antigravity（反重力）', detail: '放入项目的 `.agent/skills/你的技能名/SKILL.md`（或全局技能目录），对话命中触发描述即自动调用。' },
+        { tool: 'Claude Code', detail: '放入 `~/.claude/skills/你的技能名/SKILL.md` 或仓库 `.claude/skills/`，支持斜杠命令与自动匹配。' },
+        { tool: '豆包 / 扣子 / ChatGPT', detail: '把同样的结构直接贴入“专属智能体指令”或 Projects 指令框，效果完全一致！' },
+      ],
+    },
     mindsetCards: [
       {
         id: 'l3-1',
@@ -863,17 +877,24 @@ export const LEVELS_PART_1: LevelContent[] = [
     },
   },
 
-  // ==================== 第 4 关：工具调用与 MCP ====================
+  // ==================== 第 6 关：工具调用与 MCP ====================
   {
-    id: 4,
-    label: '第 4 关',
-    issueLabel: 'level-04',
+    id: 6,
+    label: '第 6 关',
+    issueLabel: 'level-06',
     stage: 'assets',
     stageLabel: 'Skill 与工具',
     title: '工具调用与 MCP',
     pageTitle: '工具调用与 MCP：像插 Type-C 一样给 AI 装上手和脚',
     oneLiner: '让只有“大脑”的 AI 能直接联网查资料、读表格、建日程。',
     duration: '约 10 分钟',
+    realWorldNote: {
+      title: '真实软件里接入 1 个 MCP 工具到底长什么样？',
+      items: [
+        { tool: '可视化商店一键装（推荐新手）', detail: '在 Antigravity、Cursor、Cherry Studio、扣子等软件的“插件 / MCP 市场”直接点安装并登录授权即可。' },
+        { tool: '标准 JSON 配置（通用格式）', detail: '手动配置通常只需填 3 行：`command`（如 `npx`）、`args`（MCP 包名）与可选的 `env` 密钥，各家工具通用！' },
+      ],
+    },
     mindsetCards: [
       {
         id: 'l4-1',
