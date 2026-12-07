@@ -6,15 +6,30 @@
 *从「选对 2026 主流 Agent 工具、配通 Base URL 与 API Key」，一路玩通「Context、RAG、Skill、MCP、Agent 调度」，再直通「4 大权威进阶路线」*
 
 [![在线学习站](https://img.shields.io/badge/在线体验-GitHub%20Pages-0284C7?style=for-the-badge&logo=githubpages&logoColor=white)](https://huxiuzh-ops.github.io/AI-learning-and-test/)
+[![官方宣传片](https://img.shields.io/badge/1080p%20宣传片-66s%20有声版-EC4899?style=for-the-badge&logo=youtube&logoColor=white)](docs/demo/AI_Learning_Promo_LiquidGlass_1080p.mp4)
 [![学员作业墙](https://img.shields.io/badge/实战交付-GitHub%20Issues-10B981?style=for-the-badge&logo=github&logoColor=white)](https://github.com/huxiuzh-ops/AI-learning-and-test/issues)
-[![完整体系](https://img.shields.io/badge/5%20阶段-11%20关全开放-6366F1?style=for-the-badge)](https://huxiuzh-ops.github.io/AI-learning-and-test/)
 [![AI 助教](https://img.shields.io/badge/AI%20自动初评-Google%20Gemini%20免费层-F59E0B?style=for-the-badge&logo=google&logoColor=white)](#-开启-google-gemini-免费-ai-助教自动初评)
 
 <br />
 
-<img src="docs/screenshots/home-light.png" alt="AI 实战通识馆 · 清透液态玻璃首页" width="92%" />
+<a href="docs/demo/AI_Learning_Promo_LiquidGlass_1080p.mp4" title="点击查看 66 秒 1080p 完整有声宣传片">
+  <img src="docs/demo/promo-preview.gif" alt="AI 实战通识馆 · 66 秒 1080p 液态玻璃宣传片高光动态预览" width="92%" />
+</a>
+
+<sub>🎬 上方为 6 幕宣传片高光动态预览 · 点击预览图或 <a href="docs/demo/AI_Learning_Promo_LiquidGlass_1080p.mp4"><b>观看 66 秒 1080p 完整有声版（温润女声解说 + BGM + 中英双语字幕）</b></a></sub>
 
 </div>
+
+---
+
+## 🎬 官方项目宣传片（1080p Full HD · 清透液态玻璃风）
+
+由仓库内置的纯代码化 Shotcraft 动效渲染引擎（[`promo_studio/`](promo_studio/)）逐帧合成，全程 66 秒 1080p 高清画面，包含 **真实界面实拍、圆形光波换肤、实时运转的《Token 窗口守卫战》游戏实录、GitHub 真实 `gemini-3.6-flash` AI 助教初评** 以及广播级中文女声解说与动态闪避配乐：
+
+- ▶️ **1080p 完整有声成片**：[`docs/demo/AI_Learning_Promo_LiquidGlass_1080p.mp4`](docs/demo/AI_Learning_Promo_LiquidGlass_1080p.mp4)
+- 🛠️ **宣传片代码化制作流水线**：[`promo_studio/capture_real_ui.py`](promo_studio/capture_real_ui.py) · [`promo_studio/stage_liquid_glass.html`](promo_studio/stage_liquid_glass.html) · [`promo_studio/render_promo.py`](promo_studio/render_promo.py)
+
+> 💡 **升级为 GitHub 首页原生内嵌有声播放器（10 秒）**：在 GitHub 网页版点击 `README.md` 右上角铅笔编辑，将本地 `docs/demo/AI_Learning_Promo_LiquidGlass_1080p.mp4` 直接拖入编辑框，GitHub 会自动托管并替换为可直接点击播放的原生 1080p 有声视频播放器。
 
 ---
 
@@ -32,7 +47,11 @@
 ## 🖼️ 实机界面预览
 
 - **Apple 液态玻璃（Liquid Glass）高颜值体验**：基于 `Liquefy UI` 构建，默认清透日光浅色风格（支持切换深空黑曜石暗色），阅读大卡片稳如印刷、按钮/开关/液态水球自带灵动弹性。
-- **玩中学（受 `HKUDS/Game-Anything` 启发）**：告别单调文字教程，内置《30 秒工具选型器》《API 接线排障官》《Agent 步数指挥官》等互动实验台与动态指引条。
+- **玩中学（受 `HKUDS/Game-Anything` 启发）**：告别单调文字教程，内置《30 秒工具选型器》《API 接线排障官》《Agent 步数指挥官》与作品展厅《Token 窗口守卫战》等互动实验台。
+
+<p align="center">
+  <img src="docs/screenshots/home-light.png" alt="AI 实战通识馆 · 清透日光液态玻璃首页" width="92%" />
+</p>
 
 <table>
   <tr>
