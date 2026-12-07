@@ -1,0 +1,47 @@
+name: 第 1 关作业提交 · 别把 AI 当百度
+description: 提交你的 1 组「差提问 vs 好提问」真实改造对比，获取 AI 助教初评与人工点评
+title: "[第1关作业] 你的昵称 - 场景简述"
+labels: ["level-01", "homework", "待批改"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        👋 欢迎提交 **第 1 关《别把 AI 当百度》** 实战交付物！
+        无需懂 Git 或代码，填完下面几栏并点击底部绿色的 **Submit new issue** 即可完成交付。
+        （截图可以直接在最后一个输入框里 `Ctrl+V` 粘贴上传）
+
+  - type: input
+    id: scene
+    attributes:
+      label: 1. 真实工作 / 生活场景
+      description: 你想让 AI 帮你解决哪一件具体的事？
+      placeholder: 例如：每周五把凌乱笔记整理成部门周报 / 写一封委婉拒绝加班的消息
+    validations:
+      required: true
+
+  - type: textarea
+    id: bad_prompt
+    attributes:
+      label: 2. 改造前：以前会怎么“搜百度式”问 AI？
+      description: 写出最开始随手会问的那句话
+      placeholder: 例如：帮我写份周报。
+    validations:
+      required: true
+
+  - type: textarea
+    id: good_prompt
+    attributes:
+      label: 3. 改造后：补齐上下文（背景 + 任务 + 语气/禁区 + 样例）的新提问
+      description: 尽量用上本关学到的至少 2~3 个上下文要素
+      placeholder: 例如：【背景】我是……【格式】分成三部分……【禁区】严禁编造数字……
+    validations:
+      required: true
+
+  - type: textarea
+    id: reflection
+    attributes:
+      label: 4. 实测对比效果 & 复盘体会（可直接粘贴 AI 输出对比或拖入截图）
+      description: 用任意 AI 工具跑完后，对比前后效果有什么惊喜？大概省了多少时间？
+      placeholder: 可以把前后两次 AI 回答截图直接拖到这里，再写 1~2 句真实感受～
+    validations:
+      required: false
