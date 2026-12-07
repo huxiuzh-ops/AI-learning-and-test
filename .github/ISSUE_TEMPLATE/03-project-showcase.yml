@@ -1,0 +1,60 @@
+name: "🚀 作品秀：Agent / 网页工具 / Game-Anything 小游戏（第 6~8 关）"
+description: 展示你搭好的零代码 Agent、MCP 工作流、Vibe Coding 网站或用 Game-Anything 造出的可玩小游戏！
+title: "[作品秀] 你的昵称 - 作品名称"
+labels: ["homework", "project-showcase", "待批改"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        🚀 欢迎来到 **学员作品秀**！
+        无论你是在豆包/扣子搭的零代码小助手，还是用 Antigravity / Claude Code / Codex / `Game-Anything` 造出来的网页与互动小游戏，都可以直接附链接、录屏或压缩包附件提交，优秀作品将入选网站 **「学员作品展厅」**！
+
+  - type: input
+    id: level_name
+    attributes:
+      label: 0. 所属关卡
+      placeholder: 例如：第 8 关：搭出你的第 1 个 Agent
+    validations:
+      required: true
+
+  - type: input
+    id: scene
+    attributes:
+      label: 1. 作品名称 & 解决什么痛点
+      placeholder: 例如：周五周报小助理（扣子）/ 财务折旧闯关小游戏（Game-Anything）
+    validations:
+      required: true
+
+  - type: input
+    id: live_url
+    attributes:
+      label: 2. 在线体验地址 / 仓库链接（选填）
+      description: 如 GitHub Pages 网址、扣子分享链接、NotebookLM 链接或开源仓库地址
+      placeholder: https://...
+    validations:
+      required: false
+
+  - type: textarea
+    id: before_work
+    attributes:
+      label: 3. 用了哪些工具、模型或框架？
+      placeholder: 例如：Google Antigravity + HKUDS/Game-Anything / 扣子空间 + 飞书插件
+    validations:
+      required: true
+
+  - type: textarea
+    id: after_work
+    attributes:
+      label: 4. 核心配置清单 / 三要素拆解 / 搭建思路
+      placeholder: 写清你的大脑指令、上下文/知识库、工具权限或游戏核心规则设计
+    validations:
+      required: true
+
+  - type: textarea
+    id: reflection
+    attributes:
+      label: 5. 成品截图、MP4 演示录屏或文件附件（强烈建议贴图/视频！）
+      description: 直接拖入截图、10MB 内 MP4 录屏，或单文件 .html / 工作流导出文件
+      placeholder: 贴入你的作品截图或录屏，分享一下最有成就感的瞬间～
+    validations:
+      required: false

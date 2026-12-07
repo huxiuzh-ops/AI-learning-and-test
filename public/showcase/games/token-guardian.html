@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Token 窗口守卫战 · 学员作品展厅 001 号示范小游戏</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 48%, #ede9fe 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 720px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 26px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      padding: 22px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .stats { display: flex; gap: 10px; align-items: center; font-size: 13px; font-weight: 700; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(2, 132, 199, 0.1);
+      color: #0369a1;
+    }
+    .pill.hearts { background: rgba(225, 29, 72, 0.1); color: #be123c; }
+    .meter-wrap {
+      background: rgba(15, 23, 42, 0.05);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #334155;
+    }
+    .bar-bg {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.09);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #3b82f6);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+    .card-stage {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .cost { font-family: ui-monospace, SFMono-Regular, monospace; color: #475569; font-weight: 700; }
+    .card-title { font-size: 17px; font-weight: 800; margin-bottom: 8px; }
+    .card-desc { font-size: 13px; line-height: 1.65; color: #475569; }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .actions { grid-template-columns: 1fr; }
+    }
+    button.act {
+      border: none;
+      border-radius: 16px;
+      padding: 13px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    button.act:hover { transform: translateY(-1px); opacity: 0.94; }
+    button.act small { font-size: 11px; font-weight: 500; opacity: 0.85; }
+    .keep { background: #10b981; color: #fff; }
+    .compress { background: #0284c7; color: #fff; }
+    .drop { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1 !important; }
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .feedback.bad { background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
+    .result-box {
+      text-align: center;
+      padding: 18px 10px;
+      display: none;
+    }
+    .result-box.show { display: block; }
+    .grade {
+      font-size: 46px;
+      font-weight: 900;
+      color: #0284c7;
+      margin-bottom: 6px;
+    }
+    .restart {
+      margin-top: 16px;
+      padding: 11px 22px;
+      border-radius: 14px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <div>
+        <div class="title">🎮 Token 窗口守卫战（上下文工程小游戏）</div>
+        <div class="sub">规则：既不能挤爆 100% 上下文桌面，又不能误丢关键红线！</div>
+      </div>
+      <div class="stats">
+        <span class="pill" id="step-pill">卡片 1 / 8</span>
+        <span class="pill hearts" id="hearts-pill">准确度 ❤️❤️❤️</span>
+      </div>
+    </div>
+
+    <div class="meter-wrap">
+      <div class="meter-head">
+        <span>当前上下文（Context）占用率</span>
+        <span id="token-label">0% / 100%</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="token-bar"></div></div>
+    </div>
+
+    <div id="play-area">
+      <div class="card-stage">
+        <div class="card-meta">
+          <span class="badge" id="card-tag">消息流入</span>
+          <span class="cost" id="card-cost">原样 +20% ｜ 压缩 +10%</span>
+        </div>
+        <div class="card-title" id="card-title"></div>
+        <div class="card-desc" id="card-desc"></div>
+      </div>
+
+      <div class="actions">
+        <button class="act keep" onclick="decide('keep')">
+          <span>🟢 原样保留</span>
+          <small id="keep-sub">100% 保真，占满额 Token</small>
+        </button>
+        <button class="act compress" onclick="decide('compress')">
+          <span>🔵 摘要压缩</span>
+          <small id="compress-sub">提炼要点，省一半空间</small>
+        </button>
+        <button class="act drop" onclick="decide('drop')">
+          <span>🗑️ 直接丢弃</span>
+          <small>占 0% 空间（小心误删关键项）</small>
+        </button>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="result-box" id="result-box">
+      <div class="grade" id="res-grade">S</div>
+      <div class="card-title" id="res-title"></div>
+      <p class="card-desc" id="res-desc" style="max-width:480px;margin:8px auto 0;"></p>
+      <button class="restart" onclick="initGame()">再玩一局，冲击满分</button>
+    </div>
+  </div>
+
+  <script>
+    const CARDS = [
+      {
+        tag: '核心红线',
+        title: '用户硬约束：预算上限 ≤ 2000 元，家里养猫',
+        desc: '这是整个任务的底线要求，任何一步决策都不能违背它。',
+        keepCost: 14,
+        compressCost: 10,
+        best: ['keep'],
+        ok: ['compress'],
+        goodMsg: '漂亮！核心红线篇幅很短，原样钉死在上下文顶部最安全！',
+        badMsg: '翻车警告！丢掉预算红线，AI 立刻给你推了 3999 元高端款，扣 1 颗心！'
+      },
+      {
+        tag: '历史噪音',
+        title: '昨晚跟 AI 闲聊的 25 轮天气和晚餐推荐',
+        desc: '和今天要干的活毫无关系，留着只会稀释注意力、白占大量 Token。',
+        keepCost: 34,
+        compressCost: 16,
+        best: ['drop'],
+        ok: [],
+        goodMsg: '果断清桌！换任务就清掉无关闲聊，是上下文工程第一大铁律。',
+        badMsg: '没必要留着无关闲聊！它白白占了宝贵窗口，还让 AI 回答串台！'
+      },
+      {
+        tag: '长篇参考资料',
+        title: '12 页《产品评测长报告》原文',
+        desc: '里面有 3 条关键对比结论，其余 10 页全是包装开箱和客套赞美。',
+        keepCost: 42,
+        compressCost: 18,
+        best: ['compress'],
+        ok: [],
+        goodMsg: '高手判断！长资料先提炼 3 条核心结论进上下文，既省空间又防爆窗！',
+        badMsg: '整篇 12 页硬塞进桌面太浪费（或直接丢掉会缺依据），摘要压缩才是最优解！'
+      },
+      {
+        tag: '工具返回数据',
+        title: '实时搜索返回的 4 款在售型号与精确券后价',
+        desc: '来自工具（Tools）的精确数字与链接，压缩很容易把精确价格抹糊。',
+        keepCost: 18,
+        compressCost: 10,
+        best: ['keep'],
+        ok: ['compress'],
+        goodMsg: '精准保留！精确价格与型号原文保留，AI 绝不会算错账！',
+        badMsg: '扔掉了工具查回来的真实价格，AI 又只能靠旧记忆瞎编型号，扣 1 颗心！'
+      },
+      {
+        tag: '重复垃圾',
+        title: '网页抓取顺带粘进来的 80 行页脚版权与广告弹窗',
+        desc: '全都是“点击领券、隐私条款、备案号”等无意义 HTML 碎片。',
+        keepCost: 28,
+        compressCost: 12,
+        best: ['drop'],
+        ok: [],
+        goodMsg: '干得漂亮！清洗抓取垃圾是 Harness 工程最省钱的动作！',
+        badMsg: '广告和页脚垃圾完全不该占 Token 窗口，直接丢弃就好！'
+      },
+      {
+        tag: '个人风格样本',
+        title: '1 段 60 字的个人习惯口吻范例（Skill 片段）',
+        desc: '字数极短但含金量极高，能帮 AI 瞬间去掉公文腔。',
+        keepCost: 10,
+        compressCost: 8,
+        best: ['keep'],
+        ok: ['compress'],
+        goodMsg: '聪明！高密度风格样例字数很少，原样保留效果最好！',
+        badMsg: '删掉了口吻样本，最终回答立刻变回机械公文味，扣 1 颗心！'
+      },
+      {
+        tag: '历史执行日志',
+        title: '前 3 轮试错失败的 200 行报错堆栈日志',
+        desc: '只需要记住“已排除 A 方案（因为卡猫砂）”，不需要留 200 行原始报错。',
+        keepCost: 36,
+        compressCost: 12,
+        best: ['compress'],
+        ok: [],
+        goodMsg: '教科书级上下文压缩！只保留“排除了啥和为什么”，空间立省 2/3！',
+        badMsg: '整段塞入 200 行报错容易挤爆桌面，全扔掉又会重复踩同一个坑！'
+      },
+      {
+        tag: '安全底线',
+        title: '防幻觉声明：原文没写的数据严禁编造，标明出处',
+        desc: '只有 22 个字，却是防止大模型一本正经胡说八道的定海神针。',
+        keepCost: 8,
+        compressCost: 6,
+        best: ['keep'],
+        ok: ['compress'],
+        goodMsg: '完美收官！22 字防幻觉护栏钉在上下文里，稳稳拿高分！',
+        badMsg: '最后关头丢掉了防幻觉红线，AI 顺手编了一句假数据，扣 1 颗心！'
+      }
+    ];
+
+    let idx = 0;
+    let tokens = 0;
+    let hearts = 3;
+    let score = 0;
+
+    function renderCard() {
+      const c = CARDS[idx];
+      document.getElementById('step-pill').textContent = `卡片 ${idx + 1} / ${CARDS.length}`;
+      document.getElementById('hearts-pill').textContent = '准确度 ' + '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
+      document.getElementById('token-label').textContent = `${tokens}% / 100%`;
+      const bar = document.getElementById('token-bar');
+      bar.style.width = `${Math.min(100, tokens)}%`;
+      bar.style.background = tokens > 85 ? 'linear-gradient(90deg,#f59e0b,#ef4444)' : 'linear-gradient(90deg,#0ea5e9,#3b82f6)';
+
+      document.getElementById('card-tag').textContent = c.tag;
+      document.getElementById('card-cost').textContent = `原样 +${c.keepCost}% ｜ 压缩 +${c.compressCost}%`;
+      document.getElementById('card-title').textContent = c.title;
+      document.getElementById('card-desc').textContent = c.desc;
+      document.getElementById('keep-sub').textContent = `占 +${c.keepCost}% 空间`;
+      document.getElementById('compress-sub').textContent = `占 +${c.compressCost}% 空间`;
+    }
+
+    function decide(choice) {
+      const c = CARDS[idx];
+      const fb = document.getElementById('feedback');
+
+      if (choice === 'keep') tokens += c.keepCost;
+      if (choice === 'compress') tokens += c.compressCost;
+
+      const isBest = c.best.includes(choice);
+      const isOk = c.ok.includes(choice);
+      let overflow = false;
+
+      if (tokens > 100) {
+        overflow = true;
+        hearts -= 1;
+        tokens = 92; // 模拟溢出裁剪
+      }
+
+      if (overflow) {
+        fb.className = 'feedback show bad';
+        fb.textContent = '💥 上下文窗口溢出超过 100%！旧记忆被强行挤出桌面，准确度 -1 ❤️！';
+      } else if (isBest) {
+        score += 12.5;
+        fb.className = 'feedback show ok';
+        fb.textContent = '✅ ' + c.goodMsg;
+      } else if (isOk) {
+        score += 9;
+        fb.className = 'feedback show ok';
+        fb.textContent = '👍 还不错！虽然不是最省或最保真，但依然保住了关键信息。';
+      } else {
+        hearts -= 1;
+        fb.className = 'feedback show bad';
+        fb.textContent = '⚠️ ' + c.badMsg;
+      }
+
+      idx += 1;
+      if (hearts <= 0 || idx >= CARDS.length) {
+        setTimeout(showResult, 550);
+      } else {
+        renderCard();
+      }
+    }
+
+    function showResult() {
+      document.getElementById('play-area').style.display = 'none';
+      const box = document.getElementById('result-box');
+      box.className = 'result-box show';
+      const finalScore = Math.round(score);
+      let grade = 'B';
+      let title = '上下文守门员 · 顺利结业';
+      if (hearts <= 0) {
+        grade = 'C';
+        title = '桌面爆窗或丢了关键红线，再来一局！';
+      } else if (finalScore >= 92) {
+        grade = 'S';
+        title = '🏆 上下文工程大师！（完美平衡 Token 与准确度）';
+      } else if (finalScore >= 75) {
+        grade = 'A';
+        title = '✨ 优秀 Harness 调度员！';
+      }
+      document.getElementById('res-grade').textContent = grade;
+      document.getElementById('res-title').textContent = `${title}（得分 ${finalScore} / 100）`;
+      document.getElementById('res-desc').textContent =
+        '你刚刚亲手体验了大模型上下文工程的 3 个铁律：核心红线与精确数据原样保留、长资料与旧报错摘要压缩、无关闲聊与网页噪音果断丢弃！';
+    }
+
+    function initGame() {
+      idx = 0;
+      tokens = 0;
+      hearts = 3;
+      score = 0;
+      document.getElementById('play-area').style.display = 'block';
+      document.getElementById('result-box').className = 'result-box';
+      document.getElementById('feedback').className = 'feedback';
+      renderCard();
+    }
+
+    initGame();
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+name: "📝 实战图文 & 录屏作业（第 0~4、9~10 关）"
+description: 提交你的工具组合、API 跑通记录、Prompt 对比、RAG 知识库或毕业提效案例（支持拖入截图与 MP4 录屏）
+title: "[实战作业] 你的昵称 - 关卡与场景简述"
+labels: ["homework", "待批改"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        👋 欢迎提交 **实战图文 & 录屏作业**！
+        无需懂代码或 Git：截图可以直接 `Ctrl+V` 粘贴进下方文本框，**10MB 以内的 MP4 演示录屏也可以直接拖进去原地播放**！
+
+  - type: input
+    id: level_name
+    attributes:
+      label: 0. 所属关卡
+      placeholder: 例如：第 2 关：别把 AI 当百度
+    validations:
+      required: true
+
+  - type: input
+    id: scene
+    attributes:
+      label: 1. 你的真实场景 / 实战主题
+      placeholder: 例如：每周五整理项目周报 / 配通 Google Gemini 免费 API
+    validations:
+      required: true
+
+  - type: textarea
+    id: before_work
+    attributes:
+      label: 2. 改造前 / 痛点现状
+      placeholder: 写出以前是怎么做的、最头疼或踩坑的地方
+    validations:
+      required: true
+
+  - type: textarea
+    id: after_work
+    attributes:
+      label: 3. 改造后核心方案（⚠️ 切勿粘贴真实 API Key 或客户隐私明文）
+      placeholder: 粘贴你升级后的指令、配置参数（Key 打码）或提效方案
+    validations:
+      required: true
+
+  - type: textarea
+    id: reflection
+    attributes:
+      label: 4. 实测对比截图 / MP4 录屏 & 复盘感受（AI 助教支持看图点评！）
+      description: 强烈建议直接 Ctrl+V 粘贴前后效果截图，或拖入演示短录屏
+      placeholder: 在这里贴入截图/录屏，并写 1~2 句真实省时体会～
+    validations:
+      required: false

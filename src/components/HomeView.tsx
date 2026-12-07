@@ -33,6 +33,7 @@ interface HomeViewProps {
   nextRecommendedLevelId: number;
   getLevelProgress: (levelId: number) => SingleLevelProgress;
   onSelectLevel: (levelId: number) => void;
+  onGoShowcase: () => void;
   onGoAdvanced: () => void;
   onGoGuide: () => void;
 }
@@ -45,6 +46,7 @@ export function HomeView({
   nextRecommendedLevelId,
   getLevelProgress,
   onSelectLevel,
+  onGoShowcase,
   onGoAdvanced,
   onGoGuide,
 }: HomeViewProps) {
@@ -102,6 +104,15 @@ export function HomeView({
               {totalXp > 0
                 ? `继续闯关：${recommendedLevel.label} ${recommendedLevel.title}`
                 : '从第 0 关起手：主流工具全景'}
+            </LiquidButton>
+
+            <LiquidButton
+              size="lg"
+              tint="#10B981"
+              iconBefore={<Gamepad2 className="h-4 w-4" />}
+              onClick={onGoShowcase}
+            >
+              作品展厅 & 小游戏
             </LiquidButton>
 
             <LiquidButton

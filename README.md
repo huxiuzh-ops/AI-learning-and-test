@@ -103,8 +103,12 @@ flowchart LR
   D --> E["5. 导师人工复核<br/>打标签：已通过 / 优秀作业"]
 ```
 
-- 全 11 关通用图形化表单：`.github/ISSUE_TEMPLATE/homework-submit.yml`（支持截图 `Ctrl+V` 直接粘贴）
-- 自动初评工作流：`.github/workflows/ai-review.yml` + `.github/scripts/ai-review.mjs`（自动识别第 0~10 关专属评分维度、自带短文拦截防刷与密钥未配置时的优雅降级）
+- **3 套专用图形化交付入口**：
+  - `.github/ISSUE_TEMPLATE/01-practice-report.yml`（📝 实战图文 & MP4 录屏作业）
+  - `.github/ISSUE_TEMPLATE/02-skill-package.yml`（🧩 `SKILL.md` 技能包交付）
+  - `.github/ISSUE_TEMPLATE/03-project-showcase.yml`（🚀 作品秀：在线 Agent / 网页工具 / `Game-Anything` 小游戏）
+- **多模态 AI 助教初评**：`.github/workflows/ai-review.yml` + `.github/scripts/ai-review.mjs`（支持自动发现最新 Gemini Flash 模型、**多模态看图点评**、`SKILL.md` 4 项结构体检与防刷降级）
+- **社区作品展厅共创目录**：`public/showcase/games/`（单文件 HTML 小游戏，含 001 号示范游戏《Token 窗口守卫战》）与 `showcase/skills/`（精选可一键复制的 `SKILL.md` 技能超市）
 
 ---
 

@@ -21,8 +21,10 @@ export interface LevelHomeworkDraft {
 }
 
 /**
- * 为任意关卡（第 1~8 关）构造预填好的 GitHub Issue 作业表单链接
- * 与 .github/ISSUE_TEMPLATE/homework-submit.yml 的字段 id 一一对应
+ * 按关卡类型自动选择对应的专用 GitHub Issue 表单模板：
+ * - 第 5 关（Skill）-> 02-skill-package.yml
+ * - 第 6~8 关（MCP / Agent / 作品秀）-> 03-project-showcase.yml
+ * - 其余关卡 -> 01-practice-report.yml
  */
 export function buildLevelIssueUrl(
   level: LevelContent,
@@ -30,13 +32,34 @@ export function buildLevelIssueUrl(
 ): string {
   const base = `${SITE_CONFIG.repoUrl}/issues/new`;
   const params = new URLSearchParams();
-  params.set('template', 'homework-submit.yml');
-  params.set('labels', `${level.issueLabel},homework,待批改`);
+
+  const isSkill = level.id === 5;
+  const isShowcase = level.id >= 6 && level.id <= 8;
+
+  const template = isSkill
+    ? '02-skill-package.yml'
+    : isShowcase
+      ? '03-project-showcase.yml'
+      : '01-practice-report.yml';
+
+  const extraTag = isSkill
+    ? ',skill-submission'
+    : isShowcase
+      ? ',project-showcase'
+      : '';
+
+  params.set('template', template);
+  params.set('labels', `${level.issueLabel},homework${extraTag},待批改`);
 
   const safeScene = draft.scene.trim() || level.title;
   const safeName = draft.nickname.trim() || '学员';
-  params.set('title', `[${level.label}作业] ${safeName} - ${safeScene}`);
+  const prefix = isSkill
+    ? '[Skill 技能包]'
+    : isShowcase
+      ? '[作品秀]'
+      : `[${level.label}作业]`;
 
+  params.set('title', `${prefix} ${safeName} - ${safeScene}`);
   params.set('level_name', `${level.label}：${level.title}`);
   if (draft.scene.trim()) params.set('scene', draft.scene.trim());
   if (draft.before.trim()) params.set('before_work', draft.before.trim());

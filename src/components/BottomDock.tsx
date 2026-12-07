@@ -3,10 +3,9 @@ import {
   BookOpenCheck,
   Compass,
   FlaskConical,
-  Github,
+  Gamepad2,
   GraduationCap,
 } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
 import type { ActiveRoute } from './TopNav';
 
 interface BottomDockProps {
@@ -14,6 +13,7 @@ interface BottomDockProps {
   nextRecommendedLevelId: number;
   onGoHome: () => void;
   onSelectLevel: (levelId: number) => void;
+  onGoShowcase: () => void;
   onGoAdvanced: () => void;
   onGoGuide: () => void;
 }
@@ -23,6 +23,7 @@ export function BottomDock({
   nextRecommendedLevelId,
   onGoHome,
   onSelectLevel,
+  onGoShowcase,
   onGoAdvanced,
   onGoGuide,
 }: BottomDockProps) {
@@ -49,6 +50,12 @@ export function BottomDock({
             }
           />
           <DockItem
+            label="作品展厅"
+            icon={<Gamepad2 className="h-5 w-5" />}
+            active={route.page === 'showcase'}
+            onClick={onGoShowcase}
+          />
+          <DockItem
             label="进阶藏经阁"
             icon={<GraduationCap className="h-5 w-5" />}
             active={route.page === 'advanced'}
@@ -59,13 +66,6 @@ export function BottomDock({
             icon={<BookOpenCheck className="h-5 w-5" />}
             active={route.page === 'guide'}
             onClick={onGoGuide}
-          />
-          <DockItem
-            label="作业墙"
-            icon={<Github className="h-5 w-5" />}
-            onClick={() =>
-              window.open(SITE_CONFIG.issuesUrl, '_blank', 'noopener,noreferrer')
-            }
           />
         </GlassDock>
       </div>

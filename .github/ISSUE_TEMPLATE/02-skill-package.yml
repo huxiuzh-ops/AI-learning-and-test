@@ -1,0 +1,59 @@
+name: "🧩 提交我的 SKILL.md 技能包（第 5 关 & 技能超市共创）"
+description: 交付一份可复用的 AI 专属技能包，AI 助教将自动执行结构规范体检并点评，优秀作品可入选「学员技能超市」！
+title: "[Skill 技能包] 你的昵称 - 技能名称"
+labels: ["homework", "level-05", "skill-submission", "待批改"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        🧩 欢迎交付你的 **专属 Skill 技能包**！
+        提交后 AI 助教会自动检测是否包含 **技能名称、触发时机、执行步骤与禁区红线**，入选 `优秀作业` 后将展示在网站的「学员作品展厅 · 技能超市」供大家一键复用！
+
+  - type: input
+    id: level_name
+    attributes:
+      label: 0. 所属关卡
+      value: "第 5 关：什么是 Skill？"
+    validations:
+      required: true
+
+  - type: input
+    id: scene
+    attributes:
+      label: 1. 技能名称与一句话用途
+      placeholder: 例如：weekly-report-pro（把零散工作记录一键转为老板爱看的无黑话周报）
+    validations:
+      required: true
+
+  - type: textarea
+    id: before_work
+    attributes:
+      label: 2. 适用场景与痛点（以前没封装 Skill 时有多麻烦？）
+      placeholder: 例如：每周写周报都要重新复制一大段提示词，AI 还老爱写“赋能、抓手”……
+    validations:
+      required: true
+
+  - type: textarea
+    id: after_work
+    attributes:
+      label: 3. 完整 SKILL.md 内容（可直接粘贴或拖入 .md 附件）
+      description: 建议包含 name、description（触发时机）、执行步骤、禁区与参考样例
+      placeholder: |
+        ---
+        name: my-skill-name
+        description: 当用户发来……时自动触发
+        ---
+        ## 执行步骤
+        1. ...
+        ## 禁区与风格
+        - 严禁……
+    validations:
+      required: true
+
+  - type: textarea
+    id: reflection
+    attributes:
+      label: 4. 实测运行效果截图 / 录屏（支持 Ctrl+V 贴图，AI 助教可看图点评）
+      placeholder: 贴一张你用这个 Skill 实际跑出来的效果截图，写一句体验复盘～
+    validations:
+      required: false

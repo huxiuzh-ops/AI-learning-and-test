@@ -66,14 +66,14 @@ export function GuideView({ theme, onGoHome, onSelectLevel }: GuideViewProps) {
             {
               step: '第 2 步',
               icon: <CheckCircle2 className="h-5 w-5 text-blue-500" />,
-              title: '拖入截图点提交',
-              desc: '系统自动预填表单，可粘贴截图，点绿色按钮即完成。',
+              title: '贴图/录屏/文件点提交',
+              desc: '系统自动匹配 3 套专用表单（图文录屏 / Skill 技能包 / 作品秀），支持直接贴图或拖入 MP4 录屏。',
             },
             {
               step: '第 3 步',
               icon: <Bot className="h-5 w-5 text-emerald-500" />,
-              title: '免费 AI 初评 + 点评',
-              desc: 'Google Gemini 助教 15 秒内给建议，导师复核后打评级标签。',
+              title: '多模态 AI 看图初评 + 点评',
+              desc: 'Google Gemini 助教自动做 Skill 体检并结合截图点评，优秀作品可入选「学员作品展厅」。',
             },
           ].map((item) => (
             <div

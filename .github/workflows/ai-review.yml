@@ -13,6 +13,8 @@ jobs:
     if: >-
       (github.event.action == 'opened' && (
         contains(github.event.issue.labels.*.name, 'homework') ||
+        contains(github.event.issue.labels.*.name, 'skill-submission') ||
+        contains(github.event.issue.labels.*.name, 'project-showcase') ||
         contains(github.event.issue.labels.*.name, 'level-00') ||
         contains(github.event.issue.labels.*.name, 'level-01') ||
         contains(github.event.issue.labels.*.name, 'level-02') ||

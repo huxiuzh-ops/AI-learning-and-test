@@ -6,6 +6,7 @@ import { BottomDock } from './components/BottomDock';
 import { GuideView } from './components/GuideView';
 import { HomeView } from './components/HomeView';
 import { LevelRunner } from './components/LevelRunner';
+import { ShowcaseView } from './components/ShowcaseView';
 import { TopNav, type ActiveRoute } from './components/TopNav';
 import { getLevelById } from './data/curriculum';
 import { useProgress } from './hooks/useProgress';
@@ -69,6 +70,11 @@ export function App() {
     scrollTop();
   };
 
+  const handleGoShowcase = () => {
+    setRoute({ page: 'showcase' });
+    scrollTop();
+  };
+
   const handleSelectLevel = (levelId: number) => {
     setRoute({ page: 'level', levelId });
     scrollTop();
@@ -111,6 +117,7 @@ export function App() {
             route={route}
             onGoHome={handleGoHome}
             onGoAdvanced={handleGoAdvanced}
+            onGoShowcase={handleGoShowcase}
             onSelectLevel={handleSelectLevel}
             nextRecommendedLevelId={nextRecommendedLevelId}
             theme={progress.theme}
@@ -128,6 +135,7 @@ export function App() {
               nextRecommendedLevelId={nextRecommendedLevelId}
               getLevelProgress={getLevelProgress}
               onSelectLevel={handleSelectLevel}
+              onGoShowcase={handleGoShowcase}
               onGoAdvanced={handleGoAdvanced}
               onGoGuide={handleGoGuide}
             />
@@ -156,6 +164,13 @@ export function App() {
             />
           )}
 
+          {route.page === 'showcase' && (
+            <ShowcaseView
+              theme={progress.theme}
+              onGoHome={handleGoHome}
+            />
+          )}
+
           {route.page === 'guide' && (
             <GuideView
               theme={progress.theme}
@@ -169,6 +184,7 @@ export function App() {
             nextRecommendedLevelId={nextRecommendedLevelId}
             onGoHome={handleGoHome}
             onSelectLevel={handleSelectLevel}
+            onGoShowcase={handleGoShowcase}
             onGoAdvanced={handleGoAdvanced}
             onGoGuide={handleGoGuide}
           />

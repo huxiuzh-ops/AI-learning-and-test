@@ -1,5 +1,5 @@
 // GitHub Actions AI 助教自动初评脚本
-// 默认原生接入 Google Gemini 免费 API，自动动态发现最新可用 Flash 模型（永不因旧模型下架失效）
+// 特性：自动动态发现最新可用 Google Gemini Flash 模型 + 多模态看图点评 + SKILL.md 结构硬体检
 
 const {
   GITHUB_TOKEN,
@@ -20,7 +20,6 @@ const REVIEW_MARKER = '<!-- ai-learning-assistant-review -->';
 const DEFAULT_GEMINI_BASE_URL =
   'https://generativelanguage.googleapis.com/v1beta/openai';
 
-// 静态兜底候选表（当动态发现接口不可用时按序尝试）
 const FALLBACK_GEMINI_MODELS = [
   'gemini-flash-latest',
   'gemini-3.8-flash',
@@ -30,7 +29,6 @@ const FALLBACK_GEMINI_MODELS = [
   'gemini-2.5-flash-lite',
 ];
 
-// 按关卡定制专属初评侧重点（完整覆盖第 0~10 关）
 const LEVEL_RUBRICS = {
   'level-00':
     '第 0 关《主流 AI 与 Agent 工具全景》：重点看选定的 2 款主力工具是否契合自身场景与操作习惯，第一步行动是否具体可行、避免工具焦虑。',
@@ -43,21 +41,29 @@ const LEVEL_RUBRICS = {
   'level-04':
     '第 4 关《外挂大脑：记忆与知识库（RAG）》：重点看是否合理选用知识库工具、文档结构是否清晰，以及是否加上了“仅据原文 + 标明出处”的防幻觉规则。',
   'level-05':
-    '第 5 关《什么是 Skill？》：重点看这份 SKILL.md 是否写清了触发时机（description）、具体执行步骤、专属风格和禁区，能否反复复用。',
+    '第 5 关《什么是 Skill？》：重点看这份 SKILL.md 是否写清了触发时机（description）、具体执行步骤、专属风格和禁区，能否直接装进 Antigravity / Claude Code / 扣子反复复用。',
   'level-06':
     '第 6 关《工具调用与 MCP》：重点看工具拆分是否合理，以及是否区分了“只读自动”与“修改/外发需人工确认”的安全边界。',
   'level-07':
     '第 7 关《深入理解 Agent》：重点看是否清晰拆解了「大脑目标（LLM）+ 上下文记忆（Context）+ 工具手脚（Tools）」三要素，逻辑是否自洽。',
   'level-08':
-    '第 8 关《搭出你的第 1 个 Agent》：重点看是否聚焦单一具体痛点、是否包含人设指令 + 范本/Skill + 查漏追问或人工确认点（若结合 Vibe Coding / Game-Anything 可额外加分鼓励）。',
+    '第 8 关《搭出你的第 1 个 Agent》：重点看是否聚焦单一具体痛点、是否包含人设指令 + 范本/Skill + 查漏追问或人工确认点（若结合 Vibe Coding / Game-Anything 小游戏可额外表扬）。',
   'level-09':
     '第 9 关《固定流程 vs 自主 Agent》：重点看两个场景的架构选型判断是否准确（确定流程选 Workflow，开放探索选 Agent），理由是否清楚。',
   'level-10':
     '第 10 关《防翻车与毕业实战》：重点看毕业案例是否真实省时、是否综合运用了前面所学，以及是否加上了事实核查/隐私脱敏/人工拍板防翻车护栏。',
 };
 
-function detectLevelRubric() {
+function detectLevelInfo() {
   const combined = `${ISSUE_LABELS} ${ISSUE_TITLE} ${ISSUE_BODY}`.toLowerCase();
+  const isSkillSubmission =
+    combined.includes('skill-submission') ||
+    combined.includes('level-05') ||
+    combined.includes('skill.md') ||
+    combined.includes('技能包');
+  const isShowcase =
+    combined.includes('project-showcase') || combined.includes('作品秀');
+
   for (const [key, rubric] of Object.entries(LEVEL_RUBRICS)) {
     const num = String(Number(key.replace('level-', '')));
     if (
@@ -65,10 +71,99 @@ function detectLevelRubric() {
       combined.includes(`第 ${num} 关`) ||
       combined.includes(`第${num}关`)
     ) {
-      return rubric;
+      return { rubric, isSkillSubmission, isShowcase };
     }
   }
-  return '通用 AI 实战交付物：重点评估场景真实度、指令/方案清晰度、可复用性与防翻车意识。';
+
+  return {
+    rubric: isShowcase
+      ? '学员作品秀：重点评估作品解决的真实痛点、演示完整度、架构思路清晰度与可分享性。'
+      : '通用 AI 实战交付物：重点评估场景真实度、指令/方案清晰度、可复用性与防翻车意识。',
+    isSkillSubmission,
+    isShowcase,
+  };
+}
+
+/**
+ * 确定性 SKILL.md 结构体检（零成本）
+ */
+function runSkillSelfCheck(body) {
+  const text = body.toLowerCase();
+  const checks = [
+    {
+      name: '技能名称标识（name / 技能名）',
+      ok: /\bname\s*:/.test(text) || /技能名|名称/.test(body),
+    },
+    {
+      name: '清晰触发时机（description / 触发条件）',
+      ok: /\bdescription\s*:/.test(text) || /触发|当用户|当我/.test(body),
+    },
+    {
+      name: '明确执行步骤（步骤 1 / 2 / 3）',
+      ok: /步骤|流程|1\.\s|①/.test(body),
+    },
+    {
+      name: '风格规范与禁区红线（严禁 / 禁止 / 禁区）',
+      ok: /禁区|严禁|禁止|不要出现|风格|口吻/.test(body),
+    },
+  ];
+  const passed = checks.filter((c) => c.ok).length;
+  const lines = [
+    `> 🧩 **Skill 结构体检（通过 ${passed} / ${checks.length} 项）**`,
+    ...checks.map((c) => `> - ${c.ok ? '✅' : '⚠️'} ${c.name}`),
+  ];
+  return lines.join('\n');
+}
+
+/**
+ * 提取学员作业中粘贴的截图 URL（支持 Markdown 图片与 GitHub 拖图生成的 <img>）
+ */
+function extractImageUrls(markdown) {
+  const urls = new Set();
+  const mdRegex = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/gi;
+  const htmlRegex = /<img[^>]+src=["'](https?:\/\/[^"']+)["']/gi;
+
+  let match;
+  while ((match = mdRegex.exec(markdown)) !== null) {
+    urls.add(match[1]);
+  }
+  while ((match = htmlRegex.exec(markdown)) !== null) {
+    urls.add(match[1]);
+  }
+
+  return [...urls].slice(0, 2);
+}
+
+/**
+ * 将公开可访问的截图拉取为 Base64 Data URL，供多模态大模型看图点评（失败则静默跳过）
+ */
+async function fetchImagesAsDataUrls(urls) {
+  const results = [];
+  for (const url of urls) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'ai-learning-assistant/1.0' },
+      });
+      clearTimeout(timer);
+
+      if (!res.ok) continue;
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.startsWith('image/')) continue;
+
+      const buf = Buffer.from(await res.arrayBuffer());
+      // 单张限制 3.5MB 以内，防止超出请求体上限
+      if (buf.length === 0 || buf.length > 3.5 * 1024 * 1024) continue;
+
+      const mime = contentType.split(';')[0].trim();
+      results.push(`data:${mime};base64,${buf.toString('base64')}`);
+    } catch (err) {
+      console.warn(`跳过无法直接拉取的截图 (${url}):`, err.message);
+    }
+  }
+  return results;
 }
 
 async function githubFetch(path, options = {}) {
@@ -108,9 +203,6 @@ async function hasAlreadyReviewed() {
   );
 }
 
-/**
- * 动态查询当前 GEMINI_API_KEY 下实际可用的最新文本 Flash 模型列表，避免写死旧代号导致 404
- */
 async function discoverAvailableGeminiFlashModels(apiKey) {
   try {
     const res = await fetch(
@@ -144,7 +236,6 @@ async function discoverAvailableGeminiFlashModels(apiKey) {
       })
       .map((m) => String(m.name).replace(/^models\//, ''));
 
-    // 按主版本号降序排列，同时优先普通 flash、次选 flash-lite、再选 latest 别名
     const scoreModel = (name) => {
       if (name === 'gemini-flash-latest') return 900;
       const match = name.match(/gemini-(\d+)(?:\.(\d+))?/);
@@ -157,7 +248,7 @@ async function discoverAvailableGeminiFlashModels(apiKey) {
     };
 
     const sorted = [...new Set(names)].sort((a, b) => scoreModel(b) - scoreModel(a));
-    console.log('动态发现的可用 Gemini Flash 模型（按优先级排序）：', sorted.slice(0, 6));
+    console.log('动态发现的可用 Gemini Flash 模型：', sorted.slice(0, 6));
     return sorted.slice(0, 6);
   } catch (err) {
     console.warn('动态拉取 Gemini 模型列表失败，将使用兜底列表：', err.message);
@@ -165,8 +256,27 @@ async function discoverAvailableGeminiFlashModels(apiKey) {
   }
 }
 
-async function callModel(baseUrl, apiKey, model, systemPrompt, userPrompt) {
+async function callModel(
+  baseUrl,
+  apiKey,
+  model,
+  systemPrompt,
+  userText,
+  imageDataUrls,
+) {
   const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+
+  const userContent =
+    imageDataUrls.length > 0
+      ? [
+          { type: 'text', text: userText },
+          ...imageDataUrls.map((dataUrl) => ({
+            type: 'image_url',
+            image_url: { url: dataUrl },
+          })),
+        ]
+      : userText;
+
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -176,10 +286,10 @@ async function callModel(baseUrl, apiKey, model, systemPrompt, userPrompt) {
     body: JSON.stringify({
       model,
       temperature: 0.4,
-      max_tokens: 900,
+      max_tokens: 950,
       messages: [
         { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
+        { role: 'user', content: userContent },
       ],
     }),
   });
@@ -213,11 +323,14 @@ async function run() {
       [
         `👋 你好 @${ISSUE_AUTHOR}，已收到你的作业提交！`,
         '',
-        '系统检测到正文还比较简短（少于 40 字），建议补充完整的 **「实战场景 + 改造前痛点 + 改造后交付方案」**（也可以直接拖入效果截图、录屏或在线作品链接），方便 AI 助教和导师给出有针对性的点评。',
+        '系统检测到正文还比较简短（少于 40 字），建议补充完整的场景与核心方案，也可以直接粘贴对比截图、MP4 短录屏或在线作品链接，方便 AI 助教和导师为你精准点评。',
       ].join('\n'),
     );
     return;
   }
+
+  const { rubric, isSkillSubmission } = detectLevelInfo();
+  const skillCheckBlock = isSkillSubmission ? runSkillSelfCheck(trimmedBody) : '';
 
   const activeApiKey = (GEMINI_API_KEY || AI_API_KEY).trim();
 
@@ -225,13 +338,23 @@ async function run() {
     await postComment(
       [
         `🎉 你好 @${ISSUE_AUTHOR}，你的作业已成功收录！`,
-        '',
+        skillCheckBlock ? `\n${skillCheckBlock}\n` : '',
         '- ✅ 基础格式校验：通过',
         '- ⏳ 评审状态：当前仓库尚未配置 `GEMINI_API_KEY`，已自动进入 **导师人工点评队列**。',
-      ].join('\n'),
+      ]
+        .filter(Boolean)
+        .join('\n'),
     );
     return;
   }
+
+  // 多模态看图：提取作业中的截图 URL 并拉取图片（拉不到自动回退纯文本）
+  const rawImageUrls = extractImageUrls(trimmedBody);
+  const imageDataUrls =
+    rawImageUrls.length > 0 ? await fetchImagesAsDataUrls(rawImageUrls) : [];
+  console.log(
+    `检测到图片链接 ${rawImageUrls.length} 个，成功加载多模态图片 ${imageDataUrls.length} 张`,
+  );
 
   const baseUrl = AI_BASE_URL.trim() || DEFAULT_GEMINI_BASE_URL;
   const isDefaultGoogle = baseUrl.includes('generativelanguage.googleapis.com');
@@ -246,23 +369,30 @@ async function run() {
     candidateModels = FALLBACK_GEMINI_MODELS;
   }
 
-  const rubric = detectLevelRubric();
   const safeContent = trimmedBody.slice(0, 3800);
+  const multimodalHint =
+    imageDataUrls.length > 0
+      ? `学员还附带了 ${imageDataUrls.length} 张真实截图，请务必结合截图画面里的真实效果一起点评！`
+      : '';
 
   const systemPrompt = [
     '你是「AI 实战通识馆」的温柔、专业、接地气的 AI 助教（面向零基础普通学习者）。',
     `本份作业对应评审侧重点：${rubric}`,
-    '请你给出满分 100 分的结构化初评，严格使用简体中文 Markdown，总字数控制在 450 字以内，不要拽生硬英文：',
+    multimodalHint,
+    '请你给出满分 100 分的结构化初评，严格使用简体中文 Markdown，总字数控制在 480 字以内，不要拽生硬英文：',
     '1. 第一行写：**【AI 助教初评：XX / 100 分】** + 一句真诚且具体的肯定；',
-    '2. **做得好的亮点**（2 条，结合学员原文、截图或链接说清楚）；',
+    '2. **做得好的亮点**（2 条，结合学员原文、截图细节或在线作品说清楚）；',
     '3. **可以直接升级的建议**（1~2 条具体改法，并给 1 段可直接复制拿去用的「进阶参考版」）；',
     '4. 末尾温和提示：本评语由 Google Gemini AI 助教自动初评，导师人工复核后将更新最终标签（已通过 / 优秀作业）。',
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
-  const userPrompt = `作业标题：${ISSUE_TITLE}\n\n作业内容：\n${safeContent}`;
+  const userText = `作业标题：${ISSUE_TITLE}\n\n作业内容：\n${safeContent}`;
 
   let finalReply = '';
   let usedModel = '';
+  let usedMultimodal = imageDataUrls.length > 0;
   let lastErr = null;
 
   for (const model of candidateModels) {
@@ -272,13 +402,34 @@ async function run() {
         activeApiKey,
         model,
         systemPrompt,
-        userPrompt,
+        userText,
+        imageDataUrls,
       );
       usedModel = model;
       break;
     } catch (err) {
       console.warn(err.message);
-      lastErr = err;
+      // 若带图调用失败，立刻降级为同模型纯文本再试一次
+      if (imageDataUrls.length > 0) {
+        try {
+          finalReply = await callModel(
+            baseUrl,
+            activeApiKey,
+            model,
+            systemPrompt,
+            userText,
+            [],
+          );
+          usedModel = model;
+          usedMultimodal = false;
+          break;
+        } catch (textErr) {
+          console.warn(textErr.message);
+          lastErr = textErr;
+        }
+      } else {
+        lastErr = err;
+      }
     }
   }
 
@@ -286,15 +437,22 @@ async function run() {
     throw lastErr || new Error('所有候选模型调用均失败');
   }
 
+  const footerNote = usedMultimodal
+    ? `*由 GitHub Actions 自动调用 \`${usedModel}\`（👁️ 已结合 ${imageDataUrls.length} 张截图多模态点评）· 导师复核后更新最终标签*`
+    : `*由 GitHub Actions 自动调用 \`${usedModel}\` 生成 · 导师人工复核后会更新最终评级标签*`;
+
   await postComment(
     [
       `🤖 **AI 助教自动初评**（致 @${ISSUE_AUTHOR}）`,
+      skillCheckBlock ? `\n${skillCheckBlock}` : '',
       '',
       finalReply,
       '',
       '---',
-      `*由 GitHub Actions 自动调用 \`${usedModel}\` 生成 · 导师人工复核后会更新最终评级标签*`,
-    ].join('\n'),
+      footerNote,
+    ]
+      .filter((line) => line !== undefined)
+      .join('\n'),
   );
 }
 
