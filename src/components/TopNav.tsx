@@ -8,22 +8,31 @@ import { Github, Moon, Sparkles, Sun, Trophy } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import type { AppTheme } from '../hooks/useProgress';
 
-export type ActiveRoute = 'home' | 'level1' | 'guide';
+export type ActiveRoute =
+  | { page: 'home' }
+  | { page: 'guide' }
+  | { page: 'level'; levelId: number };
 
 interface TopNavProps {
   route: ActiveRoute;
-  onNavigate: (route: ActiveRoute) => void;
+  onGoHome: () => void;
+  onSelectLevel: (levelId: number) => void;
+  nextRecommendedLevelId: number;
   theme: AppTheme;
   onToggleTheme: () => void;
-  xp: number;
+  totalXp: number;
+  maxTotalXp: number;
 }
 
 export function TopNav({
   route,
-  onNavigate,
+  onGoHome,
+  onSelectLevel,
+  nextRecommendedLevelId,
   theme,
   onToggleTheme,
-  xp,
+  totalXp,
+  maxTotalXp,
 }: TopNavProps) {
   const isDark = theme === 'dark';
 
@@ -37,7 +46,7 @@ export function TopNav({
       >
         <button
           type="button"
-          onClick={() => onNavigate('home')}
+          onClick={onGoHome}
           className="flex items-center gap-2.5 text-left focus:outline-none cursor-pointer"
         >
           <span
@@ -57,20 +66,20 @@ export function TopNav({
           <LiquidChip
             size="sm"
             variant="tinted"
-            tint={xp >= 100 ? '#10B981' : '#0284C7'}
+            tint={totalXp >= maxTotalXp ? '#10B981' : '#0284C7'}
             icon={<Trophy className="h-3.5 w-3.5" />}
           >
-            进度 {xp} / 100
+            总进度 {totalXp} / {maxTotalXp}
           </LiquidChip>
 
-          {route !== 'level1' && (
+          {route.page !== 'level' && (
             <LiquidButton
               size="sm"
               tint="#0284C7"
-              onClick={() => onNavigate('level1')}
+              onClick={() => onSelectLevel(nextRecommendedLevelId)}
               className="hidden sm:inline-flex"
             >
-              进入第 1 关
+              进入第 {nextRecommendedLevelId} 关
             </LiquidButton>
           )}
 

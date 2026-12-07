@@ -1,52 +1,65 @@
 import { useEffect, useState } from 'react';
-import type { Level1HomeworkDraft } from '../config/site';
+import type { LevelHomeworkDraft } from '../config/site';
+import { ALL_LEVELS } from '../data/curriculum';
 
 export type AppTheme = 'light' | 'dark';
 
-export interface LearningProgress {
-  theme: AppTheme;
-  level1SandboxTried: boolean;
-  level1QuizScore: number;
-  level1QuizPassed: boolean;
-  level1Submitted: boolean;
-  xp: number;
-  homeworkDraft: Level1HomeworkDraft;
+export interface SingleLevelProgress {
+  sandboxTried: boolean;
+  quizScore: number;
+  quizPassed: boolean;
+  submitted: boolean;
+  xp: number; // 0 ~ 100
+  draft: LevelHomeworkDraft;
 }
 
-// 升级存储版本，确保默认展示全新的清透浅色液态玻璃主题
-const STORAGE_KEY = 'ai-learning-and-test:progress:v2';
+export interface LearningProgress {
+  theme: AppTheme;
+  levels: Record<number, SingleLevelProgress>;
+}
 
-const DEFAULT_PROGRESS: LearningProgress = {
-  theme: 'light',
-  level1SandboxTried: false,
-  level1QuizScore: 0,
-  level1QuizPassed: false,
-  level1Submitted: false,
-  xp: 0,
-  homeworkDraft: {
-    nickname: '',
-    scene: '',
-    badPrompt: '',
-    goodPrompt: '',
-    reflection: '',
-  },
+const STORAGE_KEY = 'ai-learning-and-test:progress:v3';
+
+export const EMPTY_DRAFT: LevelHomeworkDraft = {
+  nickname: '',
+  scene: '',
+  before: '',
+  after: '',
+  reflection: '',
 };
+
+export function createDefaultLevelProgress(): SingleLevelProgress {
+  return {
+    sandboxTried: false,
+    quizScore: 0,
+    quizPassed: false,
+    submitted: false,
+    xp: 0,
+    draft: { ...EMPTY_DRAFT },
+  };
+}
+
+function calcLevelXp(item: SingleLevelProgress): SingleLevelProgress {
+  let xp = 0;
+  if (item.sandboxTried) xp += 20;
+  if (item.quizPassed) xp += 40;
+  if (item.submitted) xp += 40;
+  return { ...item, xp };
+}
 
 function loadProgress(): LearningProgress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROGRESS;
+    if (!raw) {
+      return { theme: 'light', levels: {} };
+    }
     const parsed = JSON.parse(raw) as Partial<LearningProgress>;
     return {
-      ...DEFAULT_PROGRESS,
-      ...parsed,
-      homeworkDraft: {
-        ...DEFAULT_PROGRESS.homeworkDraft,
-        ...(parsed.homeworkDraft ?? {}),
-      },
+      theme: parsed.theme === 'dark' ? 'dark' : 'light',
+      levels: parsed.levels ?? {},
     };
   } catch {
-    return DEFAULT_PROGRESS;
+    return { theme: 'light', levels: {} };
   }
 }
 
@@ -58,16 +71,40 @@ export function useProgress() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch {
-      // 忽略隐私模式下的存储异常
+      // 忽略隐私模式存储限制
     }
   }, [progress]);
 
-  const recalcXp = (next: LearningProgress): LearningProgress => {
-    let xp = 0;
-    if (next.level1SandboxTried) xp += 20;
-    if (next.level1QuizPassed) xp += 40;
-    if (next.level1Submitted) xp += 40;
-    return { ...next, xp };
+  const getLevelProgress = (levelId: number): SingleLevelProgress => {
+    const saved = progress.levels[levelId];
+    if (!saved) return createDefaultLevelProgress();
+    return {
+      ...createDefaultLevelProgress(),
+      ...saved,
+      draft: { ...EMPTY_DRAFT, ...(saved.draft ?? {}) },
+    };
+  };
+
+  const updateLevel = (
+    levelId: number,
+    updater: (prev: SingleLevelProgress) => SingleLevelProgress,
+  ) => {
+    setProgress((prev) => {
+      const current = prev.levels[levelId] ?? createDefaultLevelProgress();
+      const merged: SingleLevelProgress = {
+        ...createDefaultLevelProgress(),
+        ...current,
+        draft: { ...EMPTY_DRAFT, ...(current.draft ?? {}) },
+      };
+      const nextItem = calcLevelXp(updater(merged));
+      return {
+        ...prev,
+        levels: {
+          ...prev.levels,
+          [levelId]: nextItem,
+        },
+      };
+    });
   };
 
   const toggleTheme = () => {
@@ -77,44 +114,52 @@ export function useProgress() {
     }));
   };
 
-  const markSandboxTried = () => {
-    setProgress((prev) => {
-      if (prev.level1SandboxTried) return prev;
-      return recalcXp({ ...prev, level1SandboxTried: true });
-    });
+  const markSandboxTried = (levelId: number) => {
+    updateLevel(levelId, (prev) => ({ ...prev, sandboxTried: true }));
   };
 
-  const recordQuizResult = (score: number, passed: boolean) => {
-    setProgress((prev) =>
-      recalcXp({
-        ...prev,
-        level1QuizScore: Math.max(prev.level1QuizScore, score),
-        level1QuizPassed: prev.level1QuizPassed || passed,
-      }),
-    );
-  };
-
-  const markHomeworkSubmitted = () => {
-    setProgress((prev) =>
-      recalcXp({
-        ...prev,
-        level1Submitted: true,
-      }),
-    );
-  };
-
-  const updateHomeworkDraft = (patch: Partial<Level1HomeworkDraft>) => {
-    setProgress((prev) => ({
+  const recordQuizResult = (levelId: number, score: number, passed: boolean) => {
+    updateLevel(levelId, (prev) => ({
       ...prev,
-      homeworkDraft: {
-        ...prev.homeworkDraft,
-        ...patch,
-      },
+      quizScore: Math.max(prev.quizScore, score),
+      quizPassed: prev.quizPassed || passed,
     }));
   };
 
+  const markHomeworkSubmitted = (levelId: number) => {
+    updateLevel(levelId, (prev) => ({ ...prev, submitted: true }));
+  };
+
+  const updateHomeworkDraft = (
+    levelId: number,
+    patch: Partial<LevelHomeworkDraft>,
+  ) => {
+    updateLevel(levelId, (prev) => ({
+      ...prev,
+      draft: { ...prev.draft, ...patch },
+    }));
+  };
+
+  const totalXp = ALL_LEVELS.reduce(
+    (sum, level) => sum + (progress.levels[level.id]?.xp ?? 0),
+    0,
+  );
+  const maxTotalXp = ALL_LEVELS.length * 100;
+  const clearedLevelsCount = ALL_LEVELS.filter(
+    (level) => (progress.levels[level.id]?.xp ?? 0) >= 60,
+  ).length;
+
+  // 下一个推荐闯的关卡（第一个尚未拿满 60 分的关卡）
+  const nextRecommendedLevelId =
+    ALL_LEVELS.find((l) => (progress.levels[l.id]?.xp ?? 0) < 60)?.id ?? 1;
+
   return {
     progress,
+    totalXp,
+    maxTotalXp,
+    clearedLevelsCount,
+    nextRecommendedLevelId,
+    getLevelProgress,
     toggleTheme,
     markSandboxTried,
     recordQuizResult,

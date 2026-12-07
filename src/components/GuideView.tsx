@@ -17,14 +17,14 @@ import {
 } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import type { AppTheme } from '../hooks/useProgress';
-import type { ActiveRoute } from './TopNav';
 
 interface GuideViewProps {
   theme: AppTheme;
-  onNavigate: (route: ActiveRoute) => void;
+  onGoHome: () => void;
+  onSelectLevel: (levelId: number) => void;
 }
 
-export function GuideView({ theme, onNavigate }: GuideViewProps) {
+export function GuideView({ theme, onGoHome, onSelectLevel }: GuideViewProps) {
   const isDark = theme === 'dark';
 
   return (
@@ -33,7 +33,7 @@ export function GuideView({ theme, onNavigate }: GuideViewProps) {
         <LiquidButton
           size="sm"
           iconBefore={<ArrowLeft className="h-3.5 w-3.5" />}
-          onClick={() => onNavigate('home')}
+          onClick={onGoHome}
         >
           返回地图
         </LiquidButton>
@@ -61,7 +61,7 @@ export function GuideView({ theme, onNavigate }: GuideViewProps) {
               step: '第 1 步',
               icon: <FileCheck2 className="h-5 w-5 text-sky-500" />,
               title: '网页里填好草稿',
-              desc: '在每关第 4 步写完对比内容，点击提交按钮。',
+              desc: '在任意关卡第 4 步写完内容，点击绿色提交按钮。',
             },
             {
               step: '第 2 步',
@@ -72,8 +72,8 @@ export function GuideView({ theme, onNavigate }: GuideViewProps) {
             {
               step: '第 3 步',
               icon: <Bot className="h-5 w-5 text-emerald-500" />,
-              title: '自动初评与点评',
-              desc: 'AI 助教先给改进建议，导师复核后打上评级标签。',
+              title: '免费 AI 初评 + 点评',
+              desc: 'Google Gemini 助教 15 秒内给建议，导师复核后打评级标签。',
             },
           ].map((item) => (
             <div
@@ -98,12 +98,12 @@ export function GuideView({ theme, onNavigate }: GuideViewProps) {
             title="作业标签说明"
             icon={<Tag className="h-4 w-4" />}
           >
-            提交后自动标记为「待批改」，点评完成后更新为「已通过」「优秀作业」或「建议优化」。
+            提交后自动标记对应关卡（如 <code>level-03</code>）与「待批改」，点评后会更新为「已通过」「优秀作业」或「建议优化」。
           </LiquidAlert>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <LiquidButton tint="#0284C7" onClick={() => onNavigate('level1')}>
+          <LiquidButton tint="#0284C7" onClick={() => onSelectLevel(1)}>
             去完成第 1 关
           </LiquidButton>
           <a
@@ -131,16 +131,16 @@ export function GuideView({ theme, onNavigate }: GuideViewProps) {
           subtitle="用常用邮箱 2 分钟免费注册"
         >
           <p className="text-xs leading-relaxed opacity-85">
-            打开 github.com 点击右上角注册即可（QQ 邮箱 / 163 / Gmail 都支持）。注册后你提交的每份作品都会永久留档，后面学 Skill 也能接着用。
+            打开 github.com 点击右上角注册即可（QQ 邮箱 / 163 / Gmail 都支持）。注册后你提交的每份作品都会永久留档，后面写 Skill 也能接着用。
           </p>
         </LiquidAccordionItem>
         <LiquidAccordionItem
           value="faq-2"
-          title="AI 助教自动初评怎么开启？"
-          subtitle="给仓库管理员的配置说明"
+          title="Google 免费 Gemini AI 助教怎么开启？"
+          subtitle="给仓库管理员：只需填入 1 个免费密钥"
         >
           <p className="text-xs leading-relaxed opacity-85">
-            在仓库设置中填入一个大模型 API 密钥（如 DeepSeek、Gemini 等），学员交作业后 15 秒内就会自动收到 100 分制诊断与改写建议；未配置时也会正常发送收件回执，由人工点评。
+            前往 Google AI Studio 免费申请 API Key，登录 GitHub 仓库后在 Settings → Secrets and variables → Actions 中新建名为 <code>GEMINI_API_KEY</code> 的密钥即可自动生效，默认使用免费模型 <code>gemini-2.5-flash</code>。
           </p>
         </LiquidAccordionItem>
         <LiquidAccordionItem
@@ -149,7 +149,7 @@ export function GuideView({ theme, onNavigate }: GuideViewProps) {
           subtitle="本地自动存草稿 + 一键复制"
         >
           <p className="text-xs leading-relaxed opacity-85">
-            草稿会自动存在你的浏览器里，也可以点「复制作业全文」保存下来，随时发到群里或稍后粘贴提交。
+            每关的草稿都会自动保存在浏览器里，也可以点「复制作业全文」随时粘贴到交流群或稍后提交。
           </p>
         </LiquidAccordionItem>
       </LiquidAccordion>

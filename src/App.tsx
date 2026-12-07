@@ -4,11 +4,11 @@ import { MeshGradient } from '@liquefy-ui/lab';
 import { BottomDock } from './components/BottomDock';
 import { GuideView } from './components/GuideView';
 import { HomeView } from './components/HomeView';
-import { Level1View } from './components/Level1View';
+import { LevelRunner } from './components/LevelRunner';
 import { TopNav, type ActiveRoute } from './components/TopNav';
+import { getLevelById } from './data/curriculum';
 import { useProgress } from './hooks/useProgress';
 
-// 默认清透日光液态色板：苹果晴空蓝 + 冰川白 + 柔和晨曦，晶莹通透不刺眼
 const LIGHT_MESH_COLORS = [
   '#DFF1FF',
   '#F5F9FF',
@@ -21,7 +21,6 @@ const LIGHT_MESH_COLORS = [
   '#E8F3FF',
 ] as const;
 
-// 重做的极简深空黑曜石色板：彻底去掉杂乱紫红极光，克制、纯粹、耐看
 const DARK_MESH_COLORS = [
   '#06080C',
   '#0C111B',
@@ -35,9 +34,14 @@ const DARK_MESH_COLORS = [
 ] as const;
 
 export function App() {
-  const [route, setRoute] = useState<ActiveRoute>('home');
+  const [route, setRoute] = useState<ActiveRoute>({ page: 'home' });
   const {
     progress,
+    totalXp,
+    maxTotalXp,
+    clearedLevelsCount,
+    nextRecommendedLevelId,
+    getLevelProgress,
     toggleTheme,
     markSandboxTried,
     recordQuizResult,
@@ -47,10 +51,25 @@ export function App() {
 
   const isDark = progress.theme === 'dark';
 
-  const handleNavigate = (next: ActiveRoute) => {
-    setRoute(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const handleGoHome = () => {
+    setRoute({ page: 'home' });
+    scrollTop();
   };
+
+  const handleGoGuide = () => {
+    setRoute({ page: 'guide' });
+    scrollTop();
+  };
+
+  const handleSelectLevel = (levelId: number) => {
+    setRoute({ page: 'level', levelId });
+    scrollTop();
+  };
+
+  const activeLevel =
+    route.page === 'level' ? getLevelById(route.levelId) : null;
 
   return (
     <LiquefyProvider
@@ -61,10 +80,10 @@ export function App() {
       wobbliness={0.5}
     >
       <LiquidToastProvider placement="bottom-right">
-        {/* 全屏流动光影底布 */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-300"
+          style={{ backgroundColor: isDark ? '#06080C' : '#EEF6FF' }}
         >
           <MeshGradient
             key={progress.theme}
@@ -77,7 +96,6 @@ export function App() {
           />
         </div>
 
-        {/* 前景交互内容层 */}
         <div
           className={`relative z-10 min-h-screen ${
             isDark ? 'text-slate-100' : 'text-slate-900'
@@ -85,20 +103,35 @@ export function App() {
         >
           <TopNav
             route={route}
-            onNavigate={handleNavigate}
+            onGoHome={handleGoHome}
+            onSelectLevel={handleSelectLevel}
+            nextRecommendedLevelId={nextRecommendedLevelId}
             theme={progress.theme}
             onToggleTheme={toggleTheme}
-            xp={progress.xp}
+            totalXp={totalXp}
+            maxTotalXp={maxTotalXp}
           />
 
-          {route === 'home' && (
-            <HomeView progress={progress} onNavigate={handleNavigate} />
+          {route.page === 'home' && (
+            <HomeView
+              theme={progress.theme}
+              totalXp={totalXp}
+              maxTotalXp={maxTotalXp}
+              clearedLevelsCount={clearedLevelsCount}
+              nextRecommendedLevelId={nextRecommendedLevelId}
+              getLevelProgress={getLevelProgress}
+              onSelectLevel={handleSelectLevel}
+              onGoGuide={handleGoGuide}
+            />
           )}
 
-          {route === 'level1' && (
-            <Level1View
-              progress={progress}
-              onNavigate={handleNavigate}
+          {route.page === 'level' && activeLevel && (
+            <LevelRunner
+              level={activeLevel}
+              theme={progress.theme}
+              levelProgress={getLevelProgress(activeLevel.id)}
+              onGoHome={handleGoHome}
+              onSelectLevel={handleSelectLevel}
               onMarkSandboxTried={markSandboxTried}
               onRecordQuizResult={recordQuizResult}
               onMarkHomeworkSubmitted={markHomeworkSubmitted}
@@ -106,11 +139,21 @@ export function App() {
             />
           )}
 
-          {route === 'guide' && (
-            <GuideView theme={progress.theme} onNavigate={handleNavigate} />
+          {route.page === 'guide' && (
+            <GuideView
+              theme={progress.theme}
+              onGoHome={handleGoHome}
+              onSelectLevel={handleSelectLevel}
+            />
           )}
 
-          <BottomDock route={route} onNavigate={handleNavigate} />
+          <BottomDock
+            route={route}
+            nextRecommendedLevelId={nextRecommendedLevelId}
+            onGoHome={handleGoHome}
+            onSelectLevel={handleSelectLevel}
+            onGoGuide={handleGoGuide}
+          />
         </div>
       </LiquidToastProvider>
     </LiquefyProvider>

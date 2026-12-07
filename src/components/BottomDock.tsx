@@ -5,10 +5,19 @@ import type { ActiveRoute } from './TopNav';
 
 interface BottomDockProps {
   route: ActiveRoute;
-  onNavigate: (route: ActiveRoute) => void;
+  nextRecommendedLevelId: number;
+  onGoHome: () => void;
+  onSelectLevel: (levelId: number) => void;
+  onGoGuide: () => void;
 }
 
-export function BottomDock({ route, onNavigate }: BottomDockProps) {
+export function BottomDock({
+  route,
+  nextRecommendedLevelId,
+  onGoHome,
+  onSelectLevel,
+  onGoGuide,
+}: BottomDockProps) {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
       <div className="pointer-events-auto">
@@ -16,20 +25,26 @@ export function BottomDock({ route, onNavigate }: BottomDockProps) {
           <DockItem
             label="闯关地图"
             icon={<Compass className="h-5 w-5" />}
-            active={route === 'home'}
-            onClick={() => onNavigate('home')}
+            active={route.page === 'home'}
+            onClick={onGoHome}
           />
           <DockItem
-            label="第 1 关实战"
+            label={`第 ${
+              route.page === 'level' ? route.levelId : nextRecommendedLevelId
+            } 关`}
             icon={<FlaskConical className="h-5 w-5" />}
-            active={route === 'level1'}
-            onClick={() => onNavigate('level1')}
+            active={route.page === 'level'}
+            onClick={() =>
+              onSelectLevel(
+                route.page === 'level' ? route.levelId : nextRecommendedLevelId,
+              )
+            }
           />
           <DockItem
-            label="交付与评审"
+            label="交作业指南"
             icon={<BookOpenCheck className="h-5 w-5" />}
-            active={route === 'guide'}
-            onClick={() => onNavigate('guide')}
+            active={route.page === 'guide'}
+            onClick={onGoGuide}
           />
           <DockItem
             label="作业墙"

@@ -1,0 +1,52 @@
+name: 实战作业提交（第 1~8 关通用）
+description: 提交你的闯关交付物，获取 Google Gemini AI 助教初评与人工点评
+title: "[第X关作业] 你的昵称 - 场景简述"
+labels: ["homework", "待批改"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        👋 欢迎提交 **AI 实战通识馆** 闯关作业！
+        从学习站点击按钮跳转过来的话，下面内容已经为你自动预填好；直接点底部绿色的 **Submit new issue** 即可完成交付。
+        （截图可以直接在最后一个输入框里 `Ctrl+V` 粘贴上传）
+
+  - type: input
+    id: level_name
+    attributes:
+      label: 0. 所属关卡
+      description: 系统通常会自动填写（例如：第 3 关：什么是 Skill？）
+      placeholder: 例如：第 1 关：别把 AI 当百度
+    validations:
+      required: true
+
+  - type: input
+    id: scene
+    attributes:
+      label: 1. 你的实战场景 / 项目主题
+      placeholder: 例如：整理每周项目周报 / 封装小红书风格 Skill / 零代码周报小助理
+    validations:
+      required: true
+
+  - type: textarea
+    id: before_work
+    attributes:
+      label: 2. 改造前 / 痛点现状
+      placeholder: 写出以前是怎么问 AI 的，或者手工处理时最卡壳的地方
+    validations:
+      required: true
+
+  - type: textarea
+    id: after_work
+    attributes:
+      label: 3. 改造后核心交付物（新提问 / SOP / SKILL.md / 工具清单 / Agent 配置单）
+      placeholder: 粘贴你本关产出的核心方案内容
+    validations:
+      required: true
+
+  - type: textarea
+    id: reflection
+    attributes:
+      label: 4. 实测对比效果 & 复盘感受（可直接拖入截图）
+      placeholder: 把效果截图拖到这里，写 1~2 句真实省时体会～
+    validations:
+      required: false

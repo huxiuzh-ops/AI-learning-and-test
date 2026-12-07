@@ -6,7 +6,6 @@ import {
   LiquidProgress,
   LiquidSegmented,
   LiquidSurface,
-  useLiquidToast,
 } from '@liquefy-ui/react';
 import { LiquidLevel } from '@liquefy-ui/lab';
 import {
@@ -17,52 +16,50 @@ import {
   ExternalLink,
   FlaskConical,
   GitPullRequestDraft,
-  Lock,
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { CURRICULUM, type LevelSummary } from '../data/curriculum';
+import { ALL_LEVELS } from '../data/curriculum';
 import { SITE_CONFIG } from '../config/site';
-import type { LearningProgress } from '../hooks/useProgress';
-import type { ActiveRoute } from './TopNav';
+import type { AppTheme, SingleLevelProgress } from '../hooks/useProgress';
 
 interface HomeViewProps {
-  progress: LearningProgress;
-  onNavigate: (route: ActiveRoute) => void;
+  theme: AppTheme;
+  totalXp: number;
+  maxTotalXp: number;
+  clearedLevelsCount: number;
+  nextRecommendedLevelId: number;
+  getLevelProgress: (levelId: number) => SingleLevelProgress;
+  onSelectLevel: (levelId: number) => void;
+  onGoGuide: () => void;
 }
 
-export function HomeView({ progress, onNavigate }: HomeViewProps) {
+export function HomeView({
+  theme,
+  totalXp,
+  maxTotalXp,
+  clearedLevelsCount,
+  nextRecommendedLevelId,
+  getLevelProgress,
+  onSelectLevel,
+  onGoGuide,
+}: HomeViewProps) {
   const [stageFilter, setStageFilter] = useState<string>('all');
-  const { toast } = useLiquidToast();
-  const isDark = progress.theme === 'dark';
+  const isDark = theme === 'dark';
 
   const filteredLevels =
     stageFilter === 'all'
-      ? CURRICULUM
-      : CURRICULUM.filter((item) => item.stage === stageFilter);
+      ? ALL_LEVELS
+      : ALL_LEVELS.filter((item) => item.stage === stageFilter);
 
-  const completedCount =
-    Number(progress.level1SandboxTried) +
-    Number(progress.level1QuizPassed) +
-    Number(progress.level1Submitted);
-
-  const displayVesselValue = Math.max(18, progress.xp);
-
-  const handleCardClick = (level: LevelSummary) => {
-    if (level.status === 'available') {
-      onNavigate('level1');
-      return;
-    }
-    toast({
-      severity: 'info',
-      title: `${level.label}《${level.title}》即将开放`,
-      description: '建议先通关第 1 关并提交你的第一份实战对比作业！',
-    });
-  };
+  const percent = Math.round((totalXp / maxTotalXp) * 100);
+  const displayVesselValue = Math.max(18, percent);
+  const recommendedLevel =
+    ALL_LEVELS.find((l) => l.id === nextRecommendedLevelId) ?? ALL_LEVELS[0];
 
   return (
     <main className="soft-reveal mx-auto w-full max-w-6xl space-y-8 px-4 pb-28 pt-8 sm:px-6 sm:pt-10">
-      {/* 顶部主视觉 + 个人进度舱 */}
+      {/* 顶部主视觉 + 全 8 关总进度舱 */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <GlassCard
           interactive={false}
@@ -77,7 +74,7 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
               tint="#0284C7"
               icon={<Sparkles className="h-3.5 w-3.5" />}
             >
-              零基础互动实战 · GitHub 作业点评
+              全部 8 关已开放 · 边玩沙盒边拿点评
             </LiquidChip>
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
@@ -87,7 +84,7 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed opacity-80 sm:text-base">
-              不背枯燥概念。每关 8 分钟：玩懂沙盒、答完快测、交出真实作品。
+              不背枯燥概念。8 个互动实战关卡：动手做实验、答完快测、在 GitHub 交出作品拿免费 AI 助教初评。
             </p>
           </div>
 
@@ -96,12 +93,14 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
               size="lg"
               tint="#0284C7"
               iconAfter={<ArrowRight className="h-4 w-4" />}
-              onClick={() => onNavigate('level1')}
+              onClick={() => onSelectLevel(recommendedLevel.id)}
             >
-              {progress.xp > 0 ? '继续第 1 关' : '开始第 1 关：别把 AI 当百度'}
+              {totalXp > 0
+                ? `继续闯关：${recommendedLevel.label} ${recommendedLevel.title}`
+                : '从第 1 关开始：别把 AI 当百度'}
             </LiquidButton>
 
-            <LiquidButton size="lg" onClick={() => onNavigate('guide')}>
+            <LiquidButton size="lg" onClick={onGoGuide}>
               怎么交作业与点评？
             </LiquidButton>
           </div>
@@ -111,72 +110,51 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
           interactive={false}
           radius={30}
           veil={isDark ? 0.8 : 0.7}
-          title="第 1 关进度"
+          title="总学习进度"
           className="glass-static lg:col-span-4 flex flex-col justify-between p-6"
         >
           <div className="my-5 flex items-center gap-5">
             <LiquidLevel
-              label="第 1 关进度"
+              label="总学习进度"
               value={displayVesselValue}
               max={100}
               shape="circle"
               size={104}
               tilt
-              tint={progress.xp >= 100 ? '#10B981' : '#0284C7'}
+              tint={percent >= 100 ? '#10B981' : '#0284C7'}
             >
               <span className="text-base font-extrabold tabular-nums">
-                {progress.xp}%
+                {percent}%
               </span>
             </LiquidLevel>
 
             <div className="min-w-0 flex-1 space-y-2.5 text-xs">
-              <div className="flex items-center gap-2">
-                <CheckCircle2
-                  className={`h-4 w-4 shrink-0 ${
-                    progress.level1SandboxTried ? 'text-emerald-500' : 'opacity-30'
-                  }`}
-                />
-                <span className={progress.level1SandboxTried ? 'font-semibold' : 'opacity-75'}>
-                  动手体验开关沙盒
-                </span>
+              <div className="text-sm font-bold">
+                已掌握 {clearedLevelsCount} / {ALL_LEVELS.length} 关
               </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2
-                  className={`h-4 w-4 shrink-0 ${
-                    progress.level1QuizPassed ? 'text-emerald-500' : 'opacity-30'
-                  }`}
-                />
-                <span className={progress.level1QuizPassed ? 'font-semibold' : 'opacity-75'}>
-                  通过 3 题随堂快测
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2
-                  className={`h-4 w-4 shrink-0 ${
-                    progress.level1Submitted ? 'text-emerald-500' : 'opacity-30'
-                  }`}
-                />
-                <span className={progress.level1Submitted ? 'font-semibold' : 'opacity-75'}>
-                  提交 1 份真实作业
-                </span>
+              <p className="opacity-75 leading-relaxed">
+                每关含互动沙盒、3 道快测和 1 份真实作业，进度自动保存在本地。
+              </p>
+              <div className="font-semibold text-sky-600 dark:text-sky-400">
+                当前积分：{totalXp} / {maxTotalXp}
               </div>
             </div>
           </div>
 
           <LiquidProgress
-            label={`已完成 ${completedCount} / 3 项`}
-            value={completedCount}
-            max={3}
-            tint={completedCount === 3 ? '#10B981' : '#0284C7'}
+            label={`通关进度 ${clearedLevelsCount} / ${ALL_LEVELS.length} 关`}
+            value={clearedLevelsCount}
+            max={ALL_LEVELS.length}
+            tint={clearedLevelsCount === ALL_LEVELS.length ? '#10B981' : '#0284C7'}
           />
         </GlassCard>
       </section>
 
-      {/* 8 关极简路线图 */}
+      {/* 8 关全开放学习地图 */}
       <section className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-            全部 8 关学习地图
+            全部 8 关学习地图（任意关卡均可体验）
           </h2>
 
           <div className="overflow-x-auto">
@@ -186,7 +164,7 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
               value={stageFilter}
               onValueChange={setStageFilter}
               options={[
-                { value: 'all', label: '全部' },
+                { value: 'all', label: '全部 8 关' },
                 { value: 'mindset', label: '心智破冰' },
                 { value: 'assets', label: 'Skill 与工具' },
                 { value: 'agent', label: '驾驭 Agent' },
@@ -198,19 +176,20 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredLevels.map((level) => {
-            const isAvailable = level.status === 'available';
-            const isCleared = level.id === 1 && progress.xp >= 100;
+            const lp = getLevelProgress(level.id);
+            const isFull = lp.xp >= 100;
+            const isStarted = lp.xp > 0;
 
             return (
               <div
                 key={level.id}
-                onClick={() => handleCardClick(level)}
+                onClick={() => onSelectLevel(level.id)}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    handleCardClick(level);
+                    onSelectLevel(level.id);
                   }
                 }}
                 className="group cursor-pointer text-left focus:outline-none"
@@ -218,11 +197,9 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
                 <GlassCard
                   interactive={false}
                   radius={26}
-                  veil={isAvailable ? (isDark ? 0.78 : 0.7) : isDark ? 0.6 : 0.56}
-                  tint={isAvailable ? (isCleared ? '#10B981' : '#0284C7') : undefined}
-                  className={`glass-static h-full p-5 sm:p-6 transition-opacity duration-200 ${
-                    isAvailable ? '' : 'opacity-80 hover:opacity-95'
-                  }`}
+                  veil={isDark ? 0.78 : 0.7}
+                  tint={isFull ? '#10B981' : isStarted ? '#0284C7' : undefined}
+                  className="glass-static h-full p-5 sm:p-6"
                 >
                   <div className="flex h-full flex-col justify-between gap-4">
                     <div className="space-y-2.5">
@@ -231,28 +208,32 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
                           {level.label} · {level.stageLabel}
                         </span>
 
-                        {isAvailable ? (
+                        {isFull ? (
                           <LiquidChip
                             size="sm"
                             variant="tinted"
-                            tint={isCleared ? '#10B981' : '#0284C7'}
-                            icon={
-                              isCleared ? (
-                                <Trophy className="h-3 w-3" />
-                              ) : (
-                                <FlaskConical className="h-3 w-3" />
-                              )
-                            }
+                            tint="#10B981"
+                            icon={<Trophy className="h-3 w-3" />}
                           >
-                            {isCleared ? '已通关' : level.highlightTag ?? '已开放'}
+                            已满分通关
+                          </LiquidChip>
+                        ) : isStarted ? (
+                          <LiquidChip
+                            size="sm"
+                            variant="tinted"
+                            tint="#0284C7"
+                            icon={<CheckCircle2 className="h-3 w-3" />}
+                          >
+                            进行中 {lp.xp}%
                           </LiquidChip>
                         ) : (
                           <LiquidChip
                             size="sm"
-                            variant="clear"
-                            icon={<Lock className="h-3 w-3" />}
+                            variant="tinted"
+                            tint={level.highlightTag ? '#0284C7' : undefined}
+                            icon={<FlaskConical className="h-3 w-3" />}
                           >
-                            {level.highlightTag ?? '待开放'}
+                            {level.highlightTag ?? '可体验'}
                           </LiquidChip>
                         )}
                       </div>
@@ -272,15 +253,9 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
                         {level.duration}
                       </span>
 
-                      <span className="inline-flex items-center gap-1 font-semibold">
-                        {isAvailable ? (
-                          <>
-                            进入闯关
-                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                          </>
-                        ) : (
-                          <span className="opacity-60">即将解锁</span>
-                        )}
+                      <span className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400">
+                        {isStarted ? '继续学习' : '进入闯关'}
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>
                   </div>
@@ -331,7 +306,7 @@ export function HomeView({ progress, onNavigate }: HomeViewProps) {
                 <Bot className="h-4 w-4 shrink-0 text-emerald-500" />
                 <div>
                   <div className="font-bold">3. AI 初评 + 点评</div>
-                  <div className="opacity-70">沉淀你的专属作品集</div>
+                  <div className="opacity-70">免费 Gemini 助教自动评</div>
                 </div>
               </div>
             </div>

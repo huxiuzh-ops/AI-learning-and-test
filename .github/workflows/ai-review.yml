@@ -9,9 +9,19 @@ permissions:
 
 jobs:
   ai-review:
-    # 仅在新建作业 Issue，或管理员手动打上 ai-review 标签时触发（防止闲聊 Issue 消耗额度）
+    # 仅在新建作业 Issue，或管理员手动打上 ai-review 标签时触发（防闲聊消耗额度）
     if: >-
-      (github.event.action == 'opened' && (contains(github.event.issue.labels.*.name, 'homework') || contains(github.event.issue.labels.*.name, 'level-01')))
+      (github.event.action == 'opened' && (
+        contains(github.event.issue.labels.*.name, 'homework') ||
+        contains(github.event.issue.labels.*.name, 'level-01') ||
+        contains(github.event.issue.labels.*.name, 'level-02') ||
+        contains(github.event.issue.labels.*.name, 'level-03') ||
+        contains(github.event.issue.labels.*.name, 'level-04') ||
+        contains(github.event.issue.labels.*.name, 'level-05') ||
+        contains(github.event.issue.labels.*.name, 'level-06') ||
+        contains(github.event.issue.labels.*.name, 'level-07') ||
+        contains(github.event.issue.labels.*.name, 'level-08')
+      ))
       || (github.event.action == 'labeled' && github.event.label.name == 'ai-review')
     runs-on: ubuntu-latest
     steps:
@@ -23,7 +33,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run AI Pre-Review
+      - name: Run Google Gemini AI Pre-Review
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -31,6 +41,9 @@ jobs:
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+          # 优先读取 Google 免费 API Key（GEMINI_API_KEY），也兼容通用 AI_API_KEY
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_BASE_URL: ${{ vars.AI_BASE_URL }}
           AI_MODEL: ${{ vars.AI_MODEL }}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   GlassCard,
   LiquidAlert,
@@ -37,39 +37,45 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  buildLevel1IssueUrl,
-  formatLevel1Markdown,
-  type Level1HomeworkDraft,
+  buildLevelIssueUrl,
+  formatLevelMarkdown,
+  type LevelHomeworkDraft,
 } from '../config/site';
-import {
-  LEVEL1_QUIZ,
-  MINDSET_CARDS,
-  SANDBOX_SCENARIOS,
-} from '../data/level1';
-import type { LearningProgress } from '../hooks/useProgress';
-import type { ActiveRoute } from './TopNav';
+import { ALL_LEVELS, type LevelContent } from '../data/curriculum';
+import type { AppTheme, SingleLevelProgress } from '../hooks/useProgress';
 
 type LessonStep = 'mindset' | 'sandbox' | 'quiz' | 'deliver';
 
-interface Level1ViewProps {
-  progress: LearningProgress;
-  onNavigate: (route: ActiveRoute) => void;
-  onMarkSandboxTried: () => void;
-  onRecordQuizResult: (score: number, passed: boolean) => void;
-  onMarkHomeworkSubmitted: () => void;
-  onUpdateHomeworkDraft: (patch: Partial<Level1HomeworkDraft>) => void;
+interface LevelRunnerProps {
+  level: LevelContent;
+  theme: AppTheme;
+  levelProgress: SingleLevelProgress;
+  onGoHome: () => void;
+  onSelectLevel: (levelId: number) => void;
+  onMarkSandboxTried: (levelId: number) => void;
+  onRecordQuizResult: (levelId: number, score: number, passed: boolean) => void;
+  onMarkHomeworkSubmitted: (levelId: number) => void;
+  onUpdateHomeworkDraft: (
+    levelId: number,
+    patch: Partial<LevelHomeworkDraft>,
+  ) => void;
 }
 
-export function Level1View({
-  progress,
-  onNavigate,
+export function LevelRunner({
+  level,
+  theme,
+  levelProgress,
+  onGoHome,
+  onSelectLevel,
   onMarkSandboxTried,
   onRecordQuizResult,
   onMarkHomeworkSubmitted,
   onUpdateHomeworkDraft,
-}: Level1ViewProps) {
+}: LevelRunnerProps) {
   const [step, setStep] = useState<LessonStep>('mindset');
-  const [scenarioId, setScenarioId] = useState<string>(SANDBOX_SCENARIOS[0].id);
+  const [scenarioId, setScenarioId] = useState<string>(
+    level.sandboxScenarios[0].id,
+  );
   const [hasRole, setHasRole] = useState<boolean>(false);
   const [hasConstraint, setHasConstraint] = useState<boolean>(false);
   const [hasSample, setHasSample] = useState<boolean>(false);
@@ -82,19 +88,33 @@ export function Level1View({
 
   const confettiRef = useRef<ParticleFieldHandle>(null);
   const { toast } = useLiquidToast();
-  const isDark = progress.theme === 'dark';
+  const isDark = theme === 'dark';
+
+  // 切换关卡时重置本关交互状态并滚回顶部
+  useEffect(() => {
+    setStep('mindset');
+    setScenarioId(level.sandboxScenarios[0].id);
+    setHasRole(false);
+    setHasConstraint(false);
+    setHasSample(false);
+    setPrevScore(null);
+    setFlashTick(0);
+    setAnswers({});
+    setQuizSubmitted(false);
+  }, [level.id, level.sandboxScenarios]);
 
   const currentScenario =
-    SANDBOX_SCENARIOS.find((s) => s.id === scenarioId) ?? SANDBOX_SCENARIOS[0];
+    level.sandboxScenarios.find((s) => s.id === scenarioId) ??
+    level.sandboxScenarios[0];
 
   const outputKey = `${hasRole ? '1' : '0'}${hasConstraint ? '1' : '0'}${hasSample ? '1' : '0'}`;
   const sandboxResult =
     currentScenario.outputs[outputKey] ?? currentScenario.outputs['000'];
+  const baseScore = currentScenario.outputs['000'].score;
 
   const activeSwitchCount =
     Number(hasRole) + Number(hasConstraint) + Number(hasSample);
 
-  // 明确指示用户下一步应该点击哪个开关
   const recommendedSwitch: 'role' | 'constraint' | 'sample' | null = !hasRole
     ? 'role'
     : !hasConstraint
@@ -102,6 +122,8 @@ export function Level1View({
       : !hasSample
         ? 'sample'
         : null;
+
+  const nextLevel = ALL_LEVELS.find((l) => l.id === level.id + 1);
 
   const handleToggleSwitch = (
     which: 'role' | 'constraint' | 'sample',
@@ -120,12 +142,12 @@ export function Level1View({
 
     const nextCount =
       Number(nextRole) + Number(nextConstraint) + Number(nextSample);
-    if (nextCount >= 2 && !progress.level1SandboxTried) {
-      onMarkSandboxTried();
+    if (nextCount >= 2 && !levelProgress.sandboxTried) {
+      onMarkSandboxTried(level.id);
       toast({
         severity: 'success',
-        title: '完成开关实验！进度 +20',
-        description: '继续打开第 3 个开关看满分效果，或直接进入随堂快测。',
+        title: `${level.label} 沙盒实验已完成！进度 +20`,
+        description: '可以开齐第 3 个开关看满分效果，或进入下一步随堂快测。',
       });
     }
   };
@@ -139,35 +161,35 @@ export function Level1View({
   };
 
   const handleSubmitQuiz = () => {
-    if (Object.keys(answers).length < LEVEL1_QUIZ.length) {
+    if (Object.keys(answers).length < level.quiz.length) {
       toast({
         severity: 'warning',
         title: '还有题目未选完',
-        description: '请先选完全部 3 题，再点击交卷批改。',
+        description: `请先选完全部 ${level.quiz.length} 题，再点击交卷批改。`,
       });
       return;
     }
 
-    const correctCount = LEVEL1_QUIZ.filter(
+    const correctCount = level.quiz.filter(
       (q) => answers[q.id] === q.correctValue,
     ).length;
     const passed = correctCount >= 2;
     setQuizSubmitted(true);
-    onRecordQuizResult(correctCount, passed);
+    onRecordQuizResult(level.id, correctCount, passed);
 
     if (passed) {
       setQuizBurstTick((n) => n + 1);
       confettiRef.current?.burst(45);
       toast({
         severity: 'success',
-        title: `测验通关！答对 ${correctCount} / ${LEVEL1_QUIZ.length} 题（+40）`,
-        description: '可以进入第 4 步提交你的真实实战作品了。',
+        title: `测验通关！答对 ${correctCount} / ${level.quiz.length} 题（+40）`,
+        description: '可以去第 4 步提交你的实战作业，获取 Google AI 助教点评！',
       });
     } else {
       toast({
         severity: 'danger',
-        title: `答对 ${correctCount} / ${LEVEL1_QUIZ.length} 题`,
-        description: '看下解析重新选一次，答对 2 题即可通关！',
+        title: `答对 ${correctCount} / ${level.quiz.length} 题`,
+        description: '看下下方解析重新选一次，答对 2 题即可通关！',
       });
     }
   };
@@ -178,62 +200,61 @@ export function Level1View({
   };
 
   const handleFillSampleDraft = () => {
-    onUpdateHomeworkDraft({
-      nickname: progress.homeworkDraft.nickname || '小李',
-      scene: '把凌乱工作笔记整理成部门周报',
-      badPrompt: '帮我把这几件事写成周报。',
-      goodPrompt:
-        '【背景】我是运营专员，发给部门总监看。【格式】分“本周成果、下周计划、卡点”三部分，250 字内。【约束】严禁编造数据，不要用“赋能、抓手”等空话。原始记录：……',
-      reflection: '改造后不再假大空，也不瞎编数字了，每周省下约 25 分钟。',
+    const sample = level.homework.sample;
+    onUpdateHomeworkDraft(level.id, {
+      nickname: levelProgress.draft.nickname || sample.nickname,
+      scene: sample.scene,
+      before: sample.before,
+      after: sample.after,
+      reflection: sample.reflection,
     });
     toast({
       severity: 'info',
-      title: '已填入范例',
-      description: '可以参照这个格式改成你自己的真实日常场景。',
+      title: '已填入本关范例',
+      description: '参照格式改成你自己的真实案例再提交，AI 助教点评会更有针对性。',
     });
   };
 
   const handleOpenGitHubSubmit = () => {
-    const { scene, badPrompt, goodPrompt } = progress.homeworkDraft;
-    if (!scene.trim() || !badPrompt.trim() || !goodPrompt.trim()) {
+    const { scene, before, after } = levelProgress.draft;
+    if (!scene.trim() || !before.trim() || !after.trim()) {
       toast({
         severity: 'warning',
-        title: '请先填完前 3 项',
-        description: '填写场景、改造前和改造后提问，才能获得针对性点评。',
+        title: '请先填完前 3 项必填内容',
+        description: '也可以先点右上角「填入范例参考」看看怎么写。',
       });
       return;
     }
 
-    const url = buildLevel1IssueUrl(progress.homeworkDraft);
+    const url = buildLevelIssueUrl(level, levelProgress.draft);
     window.open(url, '_blank', 'noopener,noreferrer');
-    onMarkHomeworkSubmitted();
+    onMarkHomeworkSubmitted(level.id);
     confettiRef.current?.burst(55);
     toast({
       severity: 'success',
-      title: '已打开预填好的 GitHub 提交表单！（+40）',
-      description: '在打开页面可直接贴截图，点绿色 Submit 即可提交。',
+      title: `已打开 ${level.label} 预填提交页！（+40）`,
+      description: '在打开页面可直接粘贴截图，点绿色 Submit new issue 即完成交付。',
     });
   };
 
   const handleCopyMarkdown = async () => {
-    const md = formatLevel1Markdown(progress.homeworkDraft);
+    const md = formatLevelMarkdown(level, levelProgress.draft);
     try {
       await navigator.clipboard.writeText(md);
       toast({
         severity: 'success',
         title: '已复制作业全文',
-        description: '可直接粘贴到 GitHub 或笔记中保存。',
+        description: '可直接粘贴到 GitHub Issue 或个人笔记中。',
       });
     } catch {
       toast({
         severity: 'warning',
         title: '请直接点击右侧绿色提交按钮',
-        description: '系统会自动把内容预填进表单。',
+        description: '系统会自动把内容预填进 GitHub 表单。',
       });
     }
   };
 
-  // 动态行动指引文案：永远明确告诉用户“现在该点哪、会发生什么”
   const getGuideBanner = (): { title: string; detail: string; accent: string } => {
     if (step === 'mindset') {
       return {
@@ -245,36 +266,39 @@ export function Level1View({
     if (step === 'sandbox') {
       if (activeSwitchCount === 0) {
         return {
-          title: '第 1 步操作：点击左侧带蓝框的「① 补充身份与交接背景」开关',
-          detail: '拨开开关后，盯紧右侧的绿色液球分数和「AI 输出结果」发生了什么变化。',
+          title: `第 1 步操作：点击左侧带蓝框的「${currentScenario.rolePiece.title}」开关`,
+          detail: '拨开开关后，盯紧右侧的液球分数和「AI 输出结果」发生了什么变化。',
           accent: '#0284C7',
         };
       }
       if (recommendedSwitch === 'constraint') {
         return {
-          title: '变化很明显吧！继续打开左侧「② 加上语气与禁区约束」开关',
-          detail: '看看加上禁区规则后，AI 会如何自动去掉生硬的客套和漏洞。',
+          title: `效果立竿见影！接着打开左侧「${currentScenario.constraintPiece.title}」开关`,
+          detail: '继续观察补齐第 2 块拼图后，输出结果和分数如何继续跃升。',
           accent: '#0284C7',
         };
       }
       if (recommendedSwitch === 'sample') {
         return {
-          title: '最后一步：打开左侧「③」号开关，解锁接近满分的回答',
-          detail: '给 AI 一个参考锚点，观察输出怎么变得像你自己亲手写的。',
+          title: `最后一步：打开左侧「${currentScenario.samplePiece.title}」开关`,
+          detail: '看看 3 项全开后如何把方案直接拉到接近满分！',
           accent: '#0284C7',
         };
       }
       return {
-        title: `太棒了！你把 AI 输出从 32 分拉到了 ${sandboxResult.score} 分`,
-        detail: '你可以切换「场景二」再玩一次，或点击右下角蓝色按钮去闯 3 题快测。',
+        title: `满分体验！你把结果从 ${baseScore} 分拉到了 ${sandboxResult.score} 分`,
+        detail:
+          level.sandboxScenarios.length > 1
+            ? '可以切换另一个场景再试一次，或点击右下角进入 3 题随堂快测。'
+            : '你已经亲手验证了本关核心原理，点击右下角进入 3 题随堂快测！',
         accent: '#10B981',
       };
     }
     if (step === 'quiz') {
-      return progress.level1QuizPassed
+      return levelProgress.quizPassed
         ? {
-            title: '随堂快测已通关！',
-            detail: '点击右下角绿色按钮，去第 4 步提交你自己的真实对比作业。',
+            title: `${level.label} 随堂快测已通关！`,
+            detail: '点击右下角绿色按钮，去第 4 步提交你的实战交付物。',
             accent: '#10B981',
           }
         : {
@@ -284,8 +308,8 @@ export function Level1View({
           };
     }
     return {
-      title: '本步指引：填完下面 3 个必填框，点底部绿色按钮提交作业',
-      detail: '拿不准怎么写？先点右上角「填入范例」看一眼再改成自己的场景。',
+      title: '本步指引：填完下面 3 个必填框，点底部绿色按钮提交到 GitHub',
+      detail: '提交后可获得 Google Gemini AI 助教初评 + 人工点评；拿不准可先点右上角「填入范例参考」。',
       accent: '#10B981',
     };
   };
@@ -297,7 +321,6 @@ export function Level1View({
 
   return (
     <main className="soft-reveal relative mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-7 sm:px-6">
-      {/* 庆祝粒子层 */}
       <div className="pointer-events-none fixed inset-0 z-50">
         <ParticleField
           ref={confettiRef}
@@ -319,24 +342,26 @@ export function Level1View({
             <LiquidButton
               size="sm"
               iconBefore={<ArrowLeft className="h-3.5 w-3.5" />}
-              onClick={() => onNavigate('home')}
+              onClick={onGoHome}
             >
               返回地图
             </LiquidButton>
             <div>
-              <span className="text-xs font-semibold opacity-65">第 1 关 · 心智破冰</span>
+              <span className="text-xs font-semibold opacity-65">
+                {level.label} · {level.stageLabel}
+              </span>
               <h1 className="text-base font-bold sm:text-lg">
-                别把 AI 当百度：学会给足上下文
+                {level.pageTitle}
               </h1>
             </div>
           </div>
 
           <div className="w-full sm:w-52">
             <LiquidProgress
-              label={`本关进度 ${progress.xp}%`}
-              value={progress.xp}
+              label={`本关进度 ${levelProgress.xp}%`}
+              value={levelProgress.xp}
               max={100}
-              tint={progress.xp >= 100 ? '#10B981' : '#0284C7'}
+              tint={levelProgress.xp >= 100 ? '#10B981' : '#0284C7'}
             />
           </div>
         </div>
@@ -348,25 +373,25 @@ export function Level1View({
             value={step}
             onValueChange={(v) => setStep(v as LessonStep)}
             options={[
-              { value: 'mindset', label: '1. 心智对比' },
+              { value: 'mindset', label: '1. 核心对比' },
               {
                 value: 'sandbox',
-                label: progress.level1SandboxTried ? '2. 动手沙盒 ✓' : '2. 动手沙盒',
+                label: levelProgress.sandboxTried ? '2. 动手沙盒 ✓' : '2. 动手沙盒',
               },
               {
                 value: 'quiz',
-                label: progress.level1QuizPassed ? '3. 随堂快测 ✓' : '3. 随堂快测',
+                label: levelProgress.quizPassed ? '3. 随堂快测 ✓' : '3. 随堂快测',
               },
               {
                 value: 'deliver',
-                label: progress.level1Submitted ? '4. 交作业 ✓' : '4. 交作业',
+                label: levelProgress.submitted ? '4. 交作业 ✓' : '4. 交作业',
               },
             ]}
           />
         </div>
       </LiquidSurface>
 
-      {/* 动态行动指引条：时刻明确当前焦点 */}
+      {/* 动态行动指引条 */}
       <LiquidSurface
         interactive={false}
         radius={22}
@@ -386,11 +411,11 @@ export function Level1View({
         </div>
       </LiquidSurface>
 
-      {/* ==================== 第 1 步：极简心智对比 ==================== */}
+      {/* ==================== 第 1 步：核心对比图解 ==================== */}
       {step === 'mindset' && (
         <section className="soft-reveal space-y-6">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {MINDSET_CARDS.map((card) => (
+            {level.mindsetCards.map((card) => (
               <GlassCard
                 key={card.id}
                 interactive={false}
@@ -425,16 +450,11 @@ export function Level1View({
             interactive={false}
             radius={28}
             veil={isDark ? 0.8 : 0.72}
-            title="记住这 4 个词，搞定 90% 的日常提问"
+            title={level.formulaTitle}
             className="glass-static p-6"
           >
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {[
-                { num: '1', title: '背景身份', desc: '我是谁、给谁看', color: '#0284C7' },
-                { num: '2', title: '具体格式', desc: '字数与分段要求', color: '#2563EB' },
-                { num: '3', title: '禁区红线', desc: '别编造、别说官话', color: '#7C3AED' },
-                { num: '4', title: '参考样例', desc: '贴 1 句你喜欢的口吻', color: '#059669' },
-              ].map((piece) => (
+              {level.formulaPieces.map((piece) => (
                 <div key={piece.num} className={`rounded-2xl p-4 ${paneClass}`}>
                   <span
                     className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-white"
@@ -462,32 +482,32 @@ export function Level1View({
         </section>
       )}
 
-      {/* ==================== 第 2 步：带清晰焦点引导的开关沙盒 ==================== */}
+      {/* ==================== 第 2 步：带清晰焦点引导的互动沙盒 ==================== */}
       {step === 'sandbox' && (
         <section className="soft-reveal space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-bold sm:text-lg">
-              切换演练场景：
-            </h2>
-            <LiquidSegmented
-              size="sm"
-              label="切换演练场景"
-              value={scenarioId}
-              onValueChange={handleSwitchScenario}
-              options={SANDBOX_SCENARIOS.map((s) => ({
-                value: s.id,
-                label: s.label,
-              }))}
-            />
-          </div>
+          {level.sandboxScenarios.length > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-bold sm:text-lg">切换演练场景：</h2>
+              <LiquidSegmented
+                size="sm"
+                label="切换演练场景"
+                value={scenarioId}
+                onValueChange={handleSwitchScenario}
+                options={level.sandboxScenarios.map((s) => ({
+                  value: s.id,
+                  label: s.label,
+                }))}
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* 左栏：操作区（高亮指示下一步点哪里） */}
+            {/* 左栏：操作区 */}
             <GlassCard
               interactive={false}
               radius={28}
               veil={isDark ? 0.8 : 0.72}
-              title="左侧操作区：逐个打开开关"
+              title={level.sandboxPanelTitle}
               className="glass-static lg:col-span-5 flex flex-col justify-between space-y-5 p-5 sm:p-6"
             >
               <div className="space-y-3.5">
@@ -541,28 +561,29 @@ export function Level1View({
                 })}
               </div>
 
-              {/* 实时高亮展示：你发给 AI 的完整指令 */}
               <div className={`rounded-2xl p-4 space-y-2.5 ${paneClass}`}>
                 <div className="flex items-center justify-between text-xs font-bold opacity-75">
-                  <span>此刻发给 AI 的话</span>
-                  <span>已加 {activeSwitchCount} / 3 条线索</span>
+                  <span>{level.sandboxInputTitle}</span>
+                  <span>已开启 {activeSwitchCount} / 3 项</span>
                 </div>
 
                 <div className="space-y-2 text-xs leading-relaxed">
-                  <p className="opacity-90">{currentScenario.basePrompt}</p>
+                  <p className="whitespace-pre-line opacity-90">
+                    {currentScenario.basePrompt}
+                  </p>
 
                   {hasRole && (
-                    <p className="rounded-xl bg-sky-500/12 px-2.5 py-1.5 text-sky-700 dark:text-sky-300">
+                    <p className="whitespace-pre-line rounded-xl bg-sky-500/12 px-2.5 py-1.5 text-sky-700 dark:text-sky-300">
                       {currentScenario.rolePiece.snippet}
                     </p>
                   )}
                   {hasConstraint && (
-                    <p className="rounded-xl bg-indigo-500/12 px-2.5 py-1.5 text-indigo-700 dark:text-indigo-300">
+                    <p className="whitespace-pre-line rounded-xl bg-indigo-500/12 px-2.5 py-1.5 text-indigo-700 dark:text-indigo-300">
                       {currentScenario.constraintPiece.snippet}
                     </p>
                   )}
                   {hasSample && (
-                    <p className="rounded-xl bg-emerald-500/12 px-2.5 py-1.5 text-emerald-700 dark:text-emerald-300">
+                    <p className="whitespace-pre-line rounded-xl bg-emerald-500/12 px-2.5 py-1.5 text-emerald-700 dark:text-emerald-300">
                       {currentScenario.samplePiece.snippet}
                     </p>
                   )}
@@ -570,7 +591,7 @@ export function Level1View({
               </div>
             </GlassCard>
 
-            {/* 右栏：结果聚焦区（明显拉开各区块间距，全中文标签） */}
+            {/* 右栏：结果聚焦区 */}
             <GlassCard
               interactive={false}
               radius={28}
@@ -578,7 +599,6 @@ export function Level1View({
               className="glass-static lg:col-span-7 flex flex-col justify-between p-5 sm:p-7"
             >
               <div>
-                {/* 头部：液态分数球 + 变化趋势 */}
                 <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
                   <ChangeEffect
                     effect="spray"
@@ -586,7 +606,7 @@ export function Level1View({
                     tint={sandboxResult.score >= 85 ? '#10B981' : '#0284C7'}
                   >
                     <LiquidLevel
-                      label="回答可用度"
+                      label="当前得分"
                       value={sandboxResult.score}
                       max={100}
                       shape="circle"
@@ -629,7 +649,9 @@ export function Level1View({
                           tint={scoreDiff > 0 ? '#10B981' : '#F59E0B'}
                           icon={<TrendingUp className="h-3 w-3" />}
                         >
-                          {scoreDiff > 0 ? `提升 +${scoreDiff} 分` : `变化 ${scoreDiff} 分`}
+                          {scoreDiff > 0
+                            ? `提升 +${scoreDiff} 分`
+                            : `变化 ${scoreDiff} 分`}
                         </LiquidChip>
                       )}
                     </div>
@@ -640,23 +662,21 @@ export function Level1View({
                   </div>
                 </div>
 
-                {/* 核心焦点框：AI 输出结果（脉冲高亮提示变化） */}
                 <div
-                  key={`${scenarioId}-${outputKey}-${flashTick}`}
+                  key={`${level.id}-${scenarioId}-${outputKey}-${flashTick}`}
                   className={`mt-6 rounded-2xl p-5 ${paneClass} ${
                     flashTick > 0 ? 'result-focus-flash' : ''
                   }`}
                 >
-                  <div className="mb-3 flex items-center justify-between text-xs font-bold opacity-75">
-                    <span>AI 输出结果</span>
-                    <span>线索 {activeSwitchCount} / 3</span>
+                  <div className="mb-3 flex items-center justify-between gap-2 text-xs font-bold opacity-75">
+                    <span>{level.sandboxOutputTitle}</span>
+                    <span className="shrink-0">已开 {activeSwitchCount} / 3</span>
                   </div>
                   <p className="whitespace-pre-line text-sm leading-relaxed">
                     {sandboxResult.reply}
                   </p>
                 </div>
 
-                {/* 明显拉开间距（mt-7）的导师观察结论 */}
                 <div className="mt-7">
                   <LiquidAlert
                     severity={sandboxResult.score >= 85 ? 'success' : 'info'}
@@ -668,14 +688,13 @@ export function Level1View({
                 </div>
               </div>
 
-              {/* 底部流转按钮 */}
               <div className="mt-7 flex flex-wrap items-center justify-between gap-3 pt-2">
                 <LiquidButton
                   size="sm"
                   onClick={() => setStep('mindset')}
                   iconBefore={<ArrowLeft className="h-3.5 w-3.5" />}
                 >
-                  回看心智对比
+                  回看核心对比
                 </LiquidButton>
 
                 <LiquidButton
@@ -695,7 +714,7 @@ export function Level1View({
       {/* ==================== 第 3 步：3 题随堂快测 ==================== */}
       {step === 'quiz' && (
         <section className="soft-reveal space-y-5">
-          {progress.level1QuizPassed && (
+          {levelProgress.quizPassed && (
             <div className="flex justify-end">
               <ChangeEffect effect="jump" trigger={quizBurstTick}>
                 <LiquidChip
@@ -703,14 +722,14 @@ export function Level1View({
                   tint="#10B981"
                   icon={<Trophy className="h-3.5 w-3.5" />}
                 >
-                  已通关 · 最高答对 {progress.level1QuizScore} / {LEVEL1_QUIZ.length} 题
+                  已通关 · 最高答对 {levelProgress.quizScore} / {level.quiz.length} 题
                 </LiquidChip>
               </ChangeEffect>
             </div>
           )}
 
           <div className="space-y-4">
-            {LEVEL1_QUIZ.map((q) => {
+            {level.quiz.map((q) => {
               const userVal = answers[q.id];
               const isCorrect = userVal === q.correctValue;
 
@@ -772,7 +791,7 @@ export function Level1View({
                 重选
               </LiquidButton>
               <span className="text-xs opacity-75">
-                已选 {Object.keys(answers).length} / {LEVEL1_QUIZ.length} 题
+                已选 {Object.keys(answers).length} / {level.quiz.length} 题
               </span>
             </div>
 
@@ -781,7 +800,7 @@ export function Level1View({
                 交卷批改
               </LiquidButton>
 
-              {progress.level1QuizPassed && (
+              {levelProgress.quizPassed && (
                 <LiquidButton
                   size="lg"
                   tint="#10B981"
@@ -796,10 +815,10 @@ export function Level1View({
         </section>
       )}
 
-      {/* ==================== 第 4 步：提交真实交付物 ==================== */}
+      {/* ==================== 第 4 步：真实交付物 ==================== */}
       {step === 'deliver' && (
         <section className="soft-reveal space-y-5">
-          {!progress.level1QuizPassed && (
+          {!levelProgress.quizPassed && (
             <LiquidAlert
               severity="warning"
               title="还没完成第 3 步随堂快测"
@@ -817,8 +836,8 @@ export function Level1View({
             interactive={false}
             radius={28}
             veil={isDark ? 0.82 : 0.74}
-            title="提交 1 组你的「改造前 vs 改造后」真实提问"
-            description="挑一件你日常遇到的事，填完后一键跳转 GitHub 提交，获取 AI 初评与人工点评。"
+            title={level.homework.title}
+            description={level.homework.description}
             className="glass-static p-6 sm:p-8 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -844,48 +863,48 @@ export function Level1View({
               <LiquidTextField
                 label="你的昵称"
                 placeholder="例如：小陈"
-                value={progress.homeworkDraft.nickname}
+                value={levelProgress.draft.nickname}
                 onChange={(e) =>
-                  onUpdateHomeworkDraft({ nickname: e.target.value })
+                  onUpdateHomeworkDraft(level.id, { nickname: e.target.value })
                 }
               />
               <LiquidTextField
-                label="真实场景（必填）"
-                placeholder="例如：写周五工作周报、整理家长群通知"
-                value={progress.homeworkDraft.scene}
+                label={level.homework.sceneLabel}
+                placeholder={level.homework.scenePlaceholder}
+                value={levelProgress.draft.scene}
                 onChange={(e) =>
-                  onUpdateHomeworkDraft({ scene: e.target.value })
+                  onUpdateHomeworkDraft(level.id, { scene: e.target.value })
                 }
               />
             </div>
 
             <LiquidTextArea
-              label="改造前：以前会怎么一句话问 AI？（必填）"
+              label={level.homework.beforeLabel}
               rows={2}
-              placeholder="例如：帮我写份周报。"
-              value={progress.homeworkDraft.badPrompt}
+              placeholder={level.homework.beforePlaceholder}
+              value={levelProgress.draft.before}
               onChange={(e) =>
-                onUpdateHomeworkDraft({ badPrompt: e.target.value })
+                onUpdateHomeworkDraft(level.id, { before: e.target.value })
               }
             />
 
             <LiquidTextArea
-              label="改造后：补齐背景、格式、禁区的新提问（必填）"
+              label={level.homework.afterLabel}
               rows={4}
-              placeholder="例如：【背景】我是……【格式】分成三部分……【禁区】别编造数字……"
-              value={progress.homeworkDraft.goodPrompt}
+              placeholder={level.homework.afterPlaceholder}
+              value={levelProgress.draft.after}
               onChange={(e) =>
-                onUpdateHomeworkDraft({ goodPrompt: e.target.value })
+                onUpdateHomeworkDraft(level.id, { after: e.target.value })
               }
             />
 
             <LiquidTextArea
-              label="实测效果与感受（选填，到 GitHub 页还可直接贴截图）"
+              label={level.homework.reflectionLabel}
               rows={2}
-              placeholder="例如：改造后直接就能发，大概省了 20 分钟。"
-              value={progress.homeworkDraft.reflection}
+              placeholder={level.homework.reflectionPlaceholder}
+              value={levelProgress.draft.reflection}
               onChange={(e) =>
-                onUpdateHomeworkDraft({ reflection: e.target.value })
+                onUpdateHomeworkDraft(level.id, { reflection: e.target.value })
               }
             />
 
@@ -897,15 +916,28 @@ export function Level1View({
                 复制作业全文
               </LiquidButton>
 
-              <LiquidButton
-                size="lg"
-                tint="#10B981"
-                iconBefore={<Send className="h-4 w-4" />}
-                iconAfter={<ExternalLink className="h-4 w-4" />}
-                onClick={handleOpenGitHubSubmit}
-              >
-                一键打开 GitHub 提交作业
-              </LiquidButton>
+              <div className="flex flex-wrap items-center gap-3">
+                <LiquidButton
+                  size="lg"
+                  tint="#10B981"
+                  iconBefore={<Send className="h-4 w-4" />}
+                  iconAfter={<ExternalLink className="h-4 w-4" />}
+                  onClick={handleOpenGitHubSubmit}
+                >
+                  一键打开 GitHub 提交作业
+                </LiquidButton>
+
+                {nextLevel && (
+                  <LiquidButton
+                    size="lg"
+                    tint="#0284C7"
+                    iconAfter={<ArrowRight className="h-4 w-4" />}
+                    onClick={() => onSelectLevel(nextLevel.id)}
+                  >
+                    下一关：{nextLevel.title}
+                  </LiquidButton>
+                )}
+              </div>
             </div>
           </GlassCard>
         </section>
