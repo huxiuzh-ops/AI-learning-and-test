@@ -1,5 +1,5 @@
 // GitHub Actions AI 助教自动初评脚本
-// 默认原生接入 Google Gemini 免费 API（OpenAI 兼容端点，零第三方依赖）
+// 默认原生接入 Google Gemini 免费 API，自动动态发现最新可用 Flash 模型（永不因旧模型下架失效）
 
 const {
   GITHUB_TOKEN,
@@ -17,10 +17,18 @@ const {
 
 const REVIEW_MARKER = '<!-- ai-learning-assistant-review -->';
 
-// Google Gemini API 官方 OpenAI 兼容端点与免费主力/备用模型
 const DEFAULT_GEMINI_BASE_URL =
   'https://generativelanguage.googleapis.com/v1beta/openai';
-const DEFAULT_GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+
+// 静态兜底候选表（当动态发现接口不可用时按序尝试）
+const FALLBACK_GEMINI_MODELS = [
+  'gemini-flash-latest',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3-flash',
+  'gemini-2.5-flash-lite',
+];
 
 // 按关卡定制专属初评侧重点（完整覆盖第 0~10 关）
 const LEVEL_RUBRICS = {
@@ -100,6 +108,63 @@ async function hasAlreadyReviewed() {
   );
 }
 
+/**
+ * 动态查询当前 GEMINI_API_KEY 下实际可用的最新文本 Flash 模型列表，避免写死旧代号导致 404
+ */
+async function discoverAvailableGeminiFlashModels(apiKey) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`,
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models = Array.isArray(data?.models) ? data.models : [];
+
+    const excluded = [
+      'tts',
+      'image',
+      'audio',
+      'live',
+      'embedding',
+      'robotics',
+      'computer-use',
+      'vision',
+      '1.0',
+      '1.5',
+      '2.0',
+    ];
+
+    const names = models
+      .filter((m) => {
+        const methods = m?.supportedGenerationMethods || [];
+        const rawName = String(m?.name || '').replace(/^models\//, '').toLowerCase();
+        if (!methods.includes('generateContent')) return false;
+        if (!rawName.startsWith('gemini-') || !rawName.includes('flash')) return false;
+        return !excluded.some((kw) => rawName.includes(kw));
+      })
+      .map((m) => String(m.name).replace(/^models\//, ''));
+
+    // 按主版本号降序排列，同时优先普通 flash、次选 flash-lite、再选 latest 别名
+    const scoreModel = (name) => {
+      if (name === 'gemini-flash-latest') return 900;
+      const match = name.match(/gemini-(\d+)(?:\.(\d+))?/);
+      const major = match ? Number(match[1]) : 0;
+      const minor = match && match[2] ? Number(match[2]) : 0;
+      const versionScore = major * 100 + minor * 10;
+      const litePenalty = name.includes('lite') ? -3 : 0;
+      const previewPenalty = name.includes('preview') || name.includes('exp') ? -1 : 0;
+      return versionScore + litePenalty + previewPenalty;
+    };
+
+    const sorted = [...new Set(names)].sort((a, b) => scoreModel(b) - scoreModel(a));
+    console.log('动态发现的可用 Gemini Flash 模型（按优先级排序）：', sorted.slice(0, 6));
+    return sorted.slice(0, 6);
+  } catch (err) {
+    console.warn('动态拉取 Gemini 模型列表失败，将使用兜底列表：', err.message);
+    return [];
+  }
+}
+
 async function callModel(baseUrl, apiKey, model, systemPrompt, userPrompt) {
   const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const res = await fetch(endpoint, {
@@ -111,7 +176,7 @@ async function callModel(baseUrl, apiKey, model, systemPrompt, userPrompt) {
     body: JSON.stringify({
       model,
       temperature: 0.4,
-      max_tokens: 800,
+      max_tokens: 900,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
@@ -136,7 +201,6 @@ async function run() {
     return;
   }
 
-  // 防重复刷接口
   if (await hasAlreadyReviewed()) {
     console.log(`Issue #${ISSUE_NUMBER} 已有 AI 初评，跳过重复触发。`);
     return;
@@ -144,13 +208,12 @@ async function run() {
 
   const trimmedBody = ISSUE_BODY.trim();
 
-  // 第一道免费护栏：正文过短时，不消耗 API 额度
   if (trimmedBody.length < 40) {
     await postComment(
       [
         `👋 你好 @${ISSUE_AUTHOR}，已收到你的作业提交！`,
         '',
-        '系统检测到正文还比较简短（少于 40 字），建议补充完整的 **「实战场景 + 改造前痛点 + 改造后交付方案」**，方便 AI 助教和导师给出有针对性的点评。',
+        '系统检测到正文还比较简短（少于 40 字），建议补充完整的 **「实战场景 + 改造前痛点 + 改造后交付方案」**（也可以直接拖入效果截图、录屏或在线作品链接），方便 AI 助教和导师给出有针对性的点评。',
       ].join('\n'),
     );
     return;
@@ -158,7 +221,6 @@ async function run() {
 
   const activeApiKey = (GEMINI_API_KEY || AI_API_KEY).trim();
 
-  // 未配置密钥时优雅降级为人工队列回执，绝不报错红叉
   if (!activeApiKey) {
     await postComment(
       [
@@ -166,17 +228,23 @@ async function run() {
         '',
         '- ✅ 基础格式校验：通过',
         '- ⏳ 评审状态：当前仓库尚未配置 `GEMINI_API_KEY`，已自动进入 **导师人工点评队列**。',
-        '',
-        '> 管理员提示：前往 Google AI Studio 免费申请密钥，并在仓库 `Settings → Secrets and variables → Actions` 新增 `GEMINI_API_KEY` 即可激活自动初评。',
       ].join('\n'),
     );
     return;
   }
 
   const baseUrl = AI_BASE_URL.trim() || DEFAULT_GEMINI_BASE_URL;
-  const candidateModels = AI_MODEL.trim()
-    ? [AI_MODEL.trim()]
-    : DEFAULT_GEMINI_MODELS;
+  const isDefaultGoogle = baseUrl.includes('generativelanguage.googleapis.com');
+
+  let candidateModels = [];
+  if (AI_MODEL.trim()) {
+    candidateModels = [AI_MODEL.trim()];
+  } else if (isDefaultGoogle) {
+    const discovered = await discoverAvailableGeminiFlashModels(activeApiKey);
+    candidateModels = [...new Set([...discovered, ...FALLBACK_GEMINI_MODELS])];
+  } else {
+    candidateModels = FALLBACK_GEMINI_MODELS;
+  }
 
   const rubric = detectLevelRubric();
   const safeContent = trimmedBody.slice(0, 3800);
@@ -186,7 +254,7 @@ async function run() {
     `本份作业对应评审侧重点：${rubric}`,
     '请你给出满分 100 分的结构化初评，严格使用简体中文 Markdown，总字数控制在 450 字以内，不要拽生硬英文：',
     '1. 第一行写：**【AI 助教初评：XX / 100 分】** + 一句真诚且具体的肯定；',
-    '2. **做得好的亮点**（2 条，结合学员原文说清楚）；',
+    '2. **做得好的亮点**（2 条，结合学员原文、截图或链接说清楚）；',
     '3. **可以直接升级的建议**（1~2 条具体改法，并给 1 段可直接复制拿去用的「进阶参考版」）；',
     '4. 末尾温和提示：本评语由 Google Gemini AI 助教自动初评，导师人工复核后将更新最终标签（已通过 / 优秀作业）。',
   ].join('\n');
@@ -234,7 +302,7 @@ run().catch(async (err) => {
   console.error('AI 助教初评执行异常：', err);
   try {
     await postComment(
-      `👋 你好 @${ISSUE_AUTHOR}，你的作业已成功提交！AI 助教刚刚遇到一点接口限流或网络波动，已自动转交导师人工点评。`,
+      `👋 你好 @${ISSUE_AUTHOR}，你的作业已成功提交！AI 助教刚刚遇到一点接口限流或网络波动（管理员可在 Actions 日志查看详情），已自动转交导师人工点评。`,
     );
   } catch (commentErr) {
     console.error('回执评论发送失败：', commentErr);

@@ -50,7 +50,7 @@ const API_CASES: ApiBugCase[] = [
     symptom: '刚配好本地客户端准备发第一句话，接口直接甩出一串红字 401！',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     apiKey: 'YOUR_API_KEY_HERE',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-flash-latest',
     errorLog: 'HTTP 401 Unauthorized: API key not valid. Please pass a valid API key.',
     options: [
       {
@@ -88,7 +88,7 @@ const API_CASES: ApiBugCase[] = [
     symptom: '密钥确认无误，但一点发送就提示 404 找不到路径！',
     baseUrl: 'https://aistudio.google.com/',
     apiKey: 'AIzaSyD9•••••••••7kQ',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-flash-latest',
     errorLog: 'HTTP 404 Not Found: POST https://aistudio.google.com/chat/completions 不存在',
     options: [
       {
@@ -131,11 +131,11 @@ const API_CASES: ApiBugCase[] = [
     options: [
       {
         id: 'a',
-        label: '把 Model 改成精确官方代号：gemini-2.5-flash',
+        label: '把 Model 改成精确官方代号：gemini-flash-latest（或最新 3.x Flash）',
         fixedField: 'model',
-        newValue: 'gemini-2.5-flash',
+        newValue: 'gemini-flash-latest',
         isCorrect: true,
-        feedback: '满分！模型名就像工号，必须从官方文档原样复制（区分大小写和连字符）。',
+        feedback: '满分！模型名就像工号，必须从官方文档原样复制（区分大小写和连字符，并留意老版本如 2.5 是否已退役）。',
       },
       {
         id: 'b',
@@ -154,8 +154,8 @@ const API_CASES: ApiBugCase[] = [
         feedback: '请求还没送到模型面前就被网关拦下了，必须先改对 Model 字段。',
       },
     ],
-    successReply: 'HTTP 200 OK · 成功呼叫专家 gemini-2.5-flash，回答流畅返回！',
-    takeaway: '记住：看到 400 Model not found = 去平台文档精确复制 Model ID（如 gemini-2.5-flash / deepseek-chat）。',
+    successReply: 'HTTP 200 OK · 成功呼叫最新 Gemini Flash，回答流畅返回！',
+    takeaway: '记住：看到 400 Model not found = 去平台文档确认该模型是否下架并精确复制最新 Model ID。',
   },
   {
     id: 4,
@@ -164,7 +164,7 @@ const API_CASES: ApiBugCase[] = [
     symptom: '30 个同学同时交作业，免费层每分钟频率撞墙，返回 429 限流！',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     apiKey: 'AIzaSyD9•••••••••7kQ',
-    model: 'gemini-2.5-flash（当前拥堵）',
+    model: 'gemini-flash-latest（当前拥堵）',
     errorLog: 'HTTP 429 Too Many Requests: Resource exhausted (free tier RPM limit reached).',
     options: [
       {
@@ -177,9 +177,9 @@ const API_CASES: ApiBugCase[] = [
       },
       {
         id: 'b',
-        label: '开启「自动降级到 gemini-2.5-flash-lite + 错峰重试」护栏',
+        label: '开启「自动降级到轻量 Flash-Lite 备用通道 + 错峰重试」护栏',
         fixedField: 'fallback',
-        newValue: 'gemini-2.5-flash → 拥堵时自动切 gemini-2.5-flash-lite',
+        newValue: '主 Flash 拥堵时自动降级到备用 Flash-Lite',
         isCorrect: true,
         feedback: '资深工程师思维！主模型限流时自动切轻量备用模型，这也是本网站 GitHub Actions AI 助教正在用的真实架构！',
       },
@@ -192,7 +192,7 @@ const API_CASES: ApiBugCase[] = [
         feedback: '千万别硬撞！高频死循环不仅拿不到结果，还可能触发账号风控封禁！',
       },
     ],
-    successReply: 'HTTP 200 OK · 已自动无缝切换至备用通道 gemini-2.5-flash-lite，全部作业零失败批改完成！',
+    successReply: 'HTTP 200 OK · 已自动无缝切换至备用轻量通道，全部作业零失败批改完成！',
     takeaway: '恭喜通关全部 4 关排障！你已经彻底掌握 Base URL + API Key + Model 与常见报错排查。',
   },
 ];

@@ -110,7 +110,7 @@ flowchart LR
 
 ## 🤖 开启 Google Gemini 免费 AI 助教自动初评（3 分钟搞定）
 
-仓库已原生默认适配 **Google Gemini 免费层 API**（主力 `gemini-2.5-flash`，遇限流自动降级 `gemini-2.5-flash-lite`），只需配置 **1 个密钥** 即可免费跑通：
+仓库已原生默认适配 **Google Gemini 免费层 API**（脚本会先自动查询当前 Key 下最新可用的活跃 Flash 模型，永不因老版本下架而失效），只需配置 **1 个密钥** 即可免费跑通：
 
 ### 第 1 步：免费申请 Google Gemini API Key
 1. 打开 Google AI Studio 密钥页：**https://aistudio.google.com/apikey**

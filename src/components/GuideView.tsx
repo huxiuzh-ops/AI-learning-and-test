@@ -140,7 +140,7 @@ export function GuideView({ theme, onGoHome, onSelectLevel }: GuideViewProps) {
           subtitle="给仓库管理员：只需填入 1 个免费密钥"
         >
           <p className="text-xs leading-relaxed opacity-85">
-            前往 Google AI Studio 免费申请 API Key，登录 GitHub 仓库后在 Settings → Secrets and variables → Actions 中新建名为 <code>GEMINI_API_KEY</code> 的密钥即可自动生效，默认使用免费模型 <code>gemini-2.5-flash</code>。
+            前往 Google AI Studio 免费申请 API Key，登录 GitHub 仓库后在 Settings → Secrets and variables → Actions 中新建名为 <code>GEMINI_API_KEY</code> 的密钥即可自动生效，脚本会自动探测并选用当前账号最新可用的免费 Flash 模型。
           </p>
         </LiquidAccordionItem>
         <LiquidAccordionItem

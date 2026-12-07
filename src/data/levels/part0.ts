@@ -174,7 +174,7 @@ export const NEW_CORE_LEVELS: LevelContent[] = [
         wrongLabel: '随便手打中文名',
         wrongText: '在模型名里填“谷歌最新的那个模型”，接口直接报错 `400 Model not found`。',
         rightLabel: '精确复制官方代号',
-        rightText: '例如 Google 免费主力 `gemini-2.5-flash`、DeepSeek 主力 `deepseek-chat`，必须一字不差复制！',
+        rightText: '例如 Google 免费主力 `gemini-flash-latest`（或最新 `gemini-3.x-flash`）、DeepSeek 主力 `deepseek-chat`，必须一字不差复制！',
       },
     ],
     formulaTitle: '常见 4 大报错代码翻译表（看见不慌）',
@@ -187,7 +187,7 @@ export const NEW_CORE_LEVELS: LevelContent[] = [
     realWorldNote: {
       title: '2026 最常用的 3 组真实 OpenAI 兼容配置（收藏直接抄）',
       items: [
-        { tool: 'Google Gemini（免费层首选）', detail: 'Base URL: `https://generativelanguage.googleapis.com/v1beta/openai` ｜ 推荐 Model: `gemini-2.5-flash`（在 aistudio.google.com 免费领 Key）' },
+        { tool: 'Google Gemini（免费层首选）', detail: 'Base URL: `https://generativelanguage.googleapis.com/v1beta/openai` ｜ 推荐 Model: `gemini-flash-latest`（或 Google AI Studio 最新 Flash 代号）' },
         { tool: 'DeepSeek（超低价中文极强）', detail: 'Base URL: `https://api.deepseek.com/v1` ｜ 推荐 Model: `deepseek-chat`（充 10 元能用几个月）' },
         { tool: '硅基流动 / OpenRouter（聚合平台）', detail: '一个 Key 切换多家开源与闭源模型，同样遵循 OpenAI 协议，配进 Cherry Studio / Chatbox / GitHub Actions 通用！' },
       ],
@@ -254,7 +254,7 @@ export const NEW_CORE_LEVELS: LevelContent[] = [
       beforeLabel: '配置前最困惑的概念或踩到的报错（必填）',
       beforePlaceholder: '例如：之前老分不清 Base URL 结尾要不要加 /v1，还踩了一次 404。',
       afterLabel: '你跑通的配置记录（⚠️ Key 务必打码成 AIza****）（必填）',
-      afterPlaceholder: 'Base URL：https://generativelanguage.googleapis.com/v1beta/openai\nModel：gemini-2.5-flash\nKey 状态：AIza****（已安全存入 Secrets/本地客户端）',
+      afterPlaceholder: 'Base URL：https://generativelanguage.googleapis.com/v1beta/openai\nModel：gemini-flash-latest\nKey 状态：AIza****（已安全存入 Secrets/本地客户端）',
       reflectionLabel: '第一次成功调通后的感受（选填）',
       reflectionPlaceholder: '例如：原来看起来很黑客的 API 配置就这 3 个格子，瞬间打通了任督二脉！',
       sample: {
@@ -262,7 +262,7 @@ export const NEW_CORE_LEVELS: LevelContent[] = [
         scene: 'Google AI Studio 免费 API + Cherry Studio 桌面客户端',
         before: '一直不敢碰需要填 Base URL 和 API Key 的开源软件，怕花冤枉钱也怕报错。',
         after:
-          'Base URL：https://generativelanguage.googleapis.com/v1beta/openai\nModel：gemini-2.5-flash\nAPI Key：AIza****（已脱敏，未泄露）\n实测结果：1 秒内正常返回中文回复，0 元免费！',
+          'Base URL：https://generativelanguage.googleapis.com/v1beta/openai\nModel：gemini-flash-latest\nAPI Key：AIza****（已脱敏，未泄露）\n实测结果：1 秒内正常返回中文回复，0 元免费！',
         reflection: '玩完排障小游戏再去真配，一次就通了，连 404 和 401 报错一眼就能看明白！',
       },
     },
